@@ -1,6 +1,6 @@
 ---
 name: security-review
-description: Use this skill when adding authentication, handling user input, working with secrets, creating API endpoints, or implementing payment/sensitive features. Provides comprehensive security checklist and patterns.
+description: Use when touching authentication, user input, secrets, API endpoints, payments, wallets or anything sensitive.
 ---
 
 # Security Review Skill
@@ -65,7 +65,7 @@ export async function createUser(input: unknown) {
     return await db.users.create(validated)
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return { success: false, errors: error.errors }
+      return { success: false, errors: error.issues }
     }
     throw error
   }
@@ -150,12 +150,13 @@ res.setHeader('Set-Cookie',
 #### Authorization Checks
 ```typescript
 export async function deleteUser(userId: string, requesterId: string) {
-  // ALWAYS verify authorization first
+  // ALWAYS verify authorization first.
+  // requesterId must come from the verified session, never from the request body.
   const requester = await db.users.findUnique({
     where: { id: requesterId }
   })
 
-  if (requester.role !== 'admin') {
+  if (requester?.role !== 'admin') {
     return NextResponse.json(
       { error: 'Unauthorized' },
       { status: 403 }
@@ -214,7 +215,7 @@ const securityHeaders = [
     key: 'Content-Security-Policy',
     value: `
       default-src 'self';
-      script-src 'self' 'unsafe-eval' 'unsafe-inline';
+      script-src 'self';
       style-src 'self' 'unsafe-inline';
       img-src 'self' data: https:;
       font-src 'self';
@@ -223,6 +224,8 @@ const securityHeaders = [
   }
 ]
 ```
+
+If your framework needs inline scripts, give them a per-request nonce. Opening `script-src` to all inline code switches the protection off.
 
 #### Verification Steps
 - [ ] User-provided HTML sanitized
@@ -338,21 +341,22 @@ catch (error) {
 
 #### Wallet Verification
 ```typescript
-import { verify } from '@solana/web3.js'
+import nacl from 'tweetnacl'
+import { PublicKey } from '@solana/web3.js'
 
-async function verifyWalletOwnership(
-  publicKey: string,
-  signature: string,
+// Put a one-time nonce in the message, or an old signature can be replayed.
+function verifyWalletOwnership(
+  publicKey: string,   // base58
+  signature: string,   // base64
   message: string
-) {
+): boolean {
   try {
-    const isValid = verify(
-      Buffer.from(message),
+    return nacl.sign.detached.verify(
+      new TextEncoder().encode(message),
       Buffer.from(signature, 'base64'),
-      Buffer.from(publicKey, 'base64')
+      new PublicKey(publicKey).toBytes()
     )
-    return isValid
-  } catch (error) {
+  } catch {
     return false
   }
 }
@@ -492,3 +496,19 @@ Before ANY production deployment:
 ---
 
 **Remember**: Security is not optional. One vulnerability can compromise the entire platform. When in doubt, err on the side of caution.
+
+## How this skill connects
+
+1. **Think**: who would abuse this, and how?
+2. **Do**: walk the checklist for what you touched
+3. **Check**: turn each finding into a test
+
+**Takes from:** `backend-patterns`, `frontend-patterns`, `clickhouse-io`
+**Gives to:** `tdd-workflow`, `verification-loop`
+
+It runs both ways. If a later skill finds a problem, take it back to the one that should have caught it.
+
+This skill is never finished:
+
+- **Keep (+):** when something here saved you, note why and make it easier to find.
+- **Change (-):** when it misled you or got skipped, fix it, and add a check to `tests/skills/skills.test.js` so it stays fixed.

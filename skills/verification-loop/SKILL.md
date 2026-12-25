@@ -1,6 +1,11 @@
+---
+name: verification-loop
+description: Use when you think a change is finished, and before opening a pull request.
+---
+
 # Verification Loop Skill
 
-A comprehensive verification system for Claude Code sessions.
+A comprehensive verification system for coding sessions.
 
 ## When to Use
 
@@ -14,6 +19,7 @@ Invoke this skill:
 
 ### Phase 1: Build Verification
 ```bash
+set -o pipefail   # or head and tail hide a failure
 # Check if project builds
 npm run build 2>&1 | tail -20
 # OR
@@ -24,6 +30,7 @@ If build fails, STOP and fix before continuing.
 
 ### Phase 2: Type Check
 ```bash
+set -o pipefail   # or head and tail hide a failure
 # TypeScript projects
 npx tsc --noEmit 2>&1 | head -30
 
@@ -35,6 +42,7 @@ Report all type errors. Fix critical ones before continuing.
 
 ### Phase 3: Lint Check
 ```bash
+set -o pipefail   # or head and tail hide a failure
 # JavaScript/TypeScript
 npm run lint 2>&1 | head -30
 
@@ -44,6 +52,7 @@ ruff check . 2>&1 | head -30
 
 ### Phase 4: Test Suite
 ```bash
+set -o pipefail   # or head and tail hide a failure
 # Run tests with coverage
 npm run test -- --coverage 2>&1 | tail -50
 
@@ -59,9 +68,9 @@ Report:
 
 ### Phase 5: Security Scan
 ```bash
-# Check for secrets
-grep -rn "sk-" --include="*.ts" --include="*.js" . 2>/dev/null | head -10
-grep -rn "api_key" --include="*.ts" --include="*.js" . 2>/dev/null | head -10
+# Check for secrets (file names only, so the secret is not printed)
+grep -rln "sk-" --include="*.ts" --include="*.js" . 2>/dev/null | head -10
+grep -rln "api_key" --include="*.ts" --include="*.js" . 2>/dev/null | head -10
 
 # Check for console.log
 grep -rn "console.log" --include="*.ts" --include="*.tsx" src/ 2>/dev/null | head -10
@@ -118,3 +127,19 @@ Run: /verify
 
 This skill complements PostToolUse hooks but provides deeper verification.
 Hooks catch issues immediately; this skill provides comprehensive review.
+
+## How this skill connects
+
+1. **Think**: what did this change, and what could it break?
+2. **Do**: run build, types, lint, tests and the diff
+3. **Check**: report what failed, not just what passed
+
+**Takes from:** `security-review`, `tdd-workflow`, `eval-harness`
+**Gives to:** `continuous-learning`
+
+It runs both ways. If a later skill finds a problem, take it back to the one that should have caught it.
+
+This skill is never finished:
+
+- **Keep (+):** when something here saved you, note why and make it easier to find.
+- **Change (-):** when it misled you or got skipped, fix it, and add a check to `tests/skills/skills.test.js` so it stays fixed.

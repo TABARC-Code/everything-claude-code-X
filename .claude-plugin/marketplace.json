@@ -1,44 +1,20 @@
 {
-  "name": "everything-claude-code",
+  "name": "tabarc-workbench",
   "owner": {
-    "name": "Affaan Mustafa",
-    "email": "affaan@example.com"
+    "name": "TABARC-Code"
   },
   "metadata": {
-    "description": "Battle-tested Claude Code configurations from an Anthropic hackathon winner"
+    "description": "Hooks, commands and skills that actually run: edit checks, safety nudges and per-project notes."
   },
   "plugins": [
     {
-      "name": "everything-claude-code",
+      "name": "tabarc-workbench",
       "source": "./",
-      "description": "Complete collection of agents, skills, hooks, commands, and rules evolved over 10+ months of intensive daily use",
+      "description": "Hooks, commands and skills that actually run: edit checks, safety nudges and per-project notes.",
       "author": {
-        "name": "Affaan Mustafa"
+        "name": "TABARC-Code"
       },
-      "homepage": "https://github.com/affaan-m/everything-claude-code",
-      "repository": "https://github.com/affaan-m/everything-claude-code",
-      "license": "MIT",
-      "keywords": [
-        "agents",
-        "skills",
-        "hooks",
-        "commands",
-        "tdd",
-        "code-review",
-        "security",
-        "best-practices"
-      ],
-      "category": "workflow",
-      "tags": [
-        "agents",
-        "skills",
-        "hooks",
-        "commands",
-        "tdd",
-        "code-review",
-        "security",
-        "best-practices"
-      ]
+      "license": "MIT"
     }
   ]
 }

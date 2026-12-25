@@ -1,6 +1,6 @@
 ---
 name: coding-standards
-description: Universal coding standards, best practices, and patterns for TypeScript, JavaScript, React, and Node.js development.
+description: Use when writing or reviewing TypeScript, JavaScript, React or Node.js, especially naming, structure, types and code smells.
 ---
 
 # Coding Standards & Best Practices
@@ -294,7 +294,7 @@ export async function POST(request: Request) {
       return NextResponse.json({
         success: false,
         error: 'Validation failed',
-        details: error.errors
+        details: error.issues
       }, { status: 400 })
     }
   }
@@ -387,7 +387,7 @@ import { useMemo, useCallback } from 'react'
 
 // ✅ GOOD: Memoize expensive computations
 const sortedMarkets = useMemo(() => {
-  return markets.sort((a, b) => b.volume - a.volume)
+  return [...markets].sort((a, b) => b.volume - a.volume)
 }, [markets])
 
 // ✅ GOOD: Memoize callbacks
@@ -518,3 +518,19 @@ setTimeout(callback, DEBOUNCE_DELAY_MS)
 ```
 
 **Remember**: Code quality is not negotiable. Clear, maintainable code enables rapid development and confident refactoring.
+
+## How this skill connects
+
+1. **Think**: how does the code around this already do it?
+2. **Do**: write it plainly
+3. **Check**: read it back as a stranger would
+
+**Takes from:** `continuous-learning`
+**Gives to:** `backend-patterns`, `frontend-patterns`
+
+It runs both ways. If a later skill finds a problem, take it back to the one that should have caught it.
+
+This skill is never finished:
+
+- **Keep (+):** when something here saved you, note why and make it easier to find.
+- **Change (-):** when it misled you or got skipped, fix it, and add a check to `tests/skills/skills.test.js` so it stays fixed.

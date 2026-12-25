@@ -1,316 +1,299 @@
 /**
- * Tests for hook scripts
+ * Tests for hook scripts and hooks.json.
+ *
+ * Each script is run the way it gets run: JSON on stdin, then we read the
+ * exit code and streams. HOME is a throwaway folder, so nothing touches your
+ * real ~/.claude.
  *
  * Run with: node tests/hooks/hooks.test.js
  */
 
 const assert = require('assert');
-const path = require('path');
 const fs = require('fs');
 const os = require('os');
-const { execSync, spawn } = require('child_process');
+const path = require('path');
+const { spawnSync, execFileSync } = require('child_process');
 
-// Test helper
-function test(name, fn) {
-  try {
-    fn();
-    console.log(`  ✓ ${name}`);
-    return true;
-  } catch (err) {
-    console.log(`  ✗ ${name}`);
-    console.log(`    Error: ${err.message}`);
-    return false;
-  }
+const root = path.join(__dirname, '..', '..');
+const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'hooks-test-')));
+let n = 0;
+
+function dir(name = 'p') {
+  const d = path.join(tmp, `${name}-${++n}`);
+  fs.mkdirSync(d, { recursive: true });
+  return d;
 }
 
-// Async test helper
-async function asyncTest(name, fn) {
-  try {
-    await fn();
-    console.log(`  ✓ ${name}`);
-    return true;
-  } catch (err) {
-    console.log(`  ✗ ${name}`);
-    console.log(`    Error: ${err.message}`);
-    return false;
-  }
+function put(file, content = '') {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+  return file;
 }
 
-// Run a script and capture output
-function runScript(scriptPath, input = '', env = {}) {
-  return new Promise((resolve, reject) => {
-    const proc = spawn('node', [scriptPath], {
-      env: { ...process.env, ...env },
-      stdio: ['pipe', 'pipe', 'pipe']
-    });
-
-    let stdout = '';
-    let stderr = '';
-
-    proc.stdout.on('data', data => stdout += data);
-    proc.stderr.on('data', data => stderr += data);
-
-    if (input) {
-      proc.stdin.write(input);
-    }
-    proc.stdin.end();
-
-    proc.on('close', code => {
-      resolve({ code, stdout, stderr });
-    });
-
-    proc.on('error', reject);
+function run(script, input, { home = dir('home'), env = {} } = {}) {
+  const base = { ...process.env };
+  delete base.TMUX;
+  delete base.CLAUDE_PROJECT_DIR;
+  delete base.CLAUDE_PACKAGE_MANAGER;
+  const r = spawnSync(process.execPath, [path.join(root, 'scripts', 'hooks', script)], {
+    input: typeof input === 'string' ? input : JSON.stringify(input),
+    env: { ...base, HOME: home, USERPROFILE: home, ...env },
+    encoding: 'utf8',
+    timeout: 30000
   });
+  assert.ok(!/Cannot find module/.test(r.stderr), `${script} is missing`);
+  return { code: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 
-// Create a temporary test directory
-function createTestDir() {
-  const testDir = path.join(os.tmpdir(), `hooks-test-${Date.now()}`);
-  fs.mkdirSync(testDir, { recursive: true });
-  return testDir;
+const json = r => (r.stdout.trim() ? JSON.parse(r.stdout) : {});
+const context = r => json(r).hookSpecificOutput?.additionalContext || '';
+const bash = (command, extra = {}) => ({ tool_name: 'Bash', tool_input: { command, ...extra } });
+
+function gitRepo() {
+  const d = dir('repo');
+  const git = (...a) => execFileSync('git', a, { cwd: d, stdio: 'pipe' });
+  git('init', '-q');
+  git('config', 'user.name', 'test');
+  git('config', 'user.email', 'test@localhost');
+  put(path.join(d, 'sub', 'a.js'), 'const a = 1;\n');
+  git('add', '-A');
+  git('commit', '-qm', 'base');
+  return d;
 }
 
-// Clean up test directory
-function cleanupTestDir(testDir) {
-  fs.rmSync(testDir, { recursive: true, force: true });
-}
+const tests = [];
+const test = (name, fn) => tests.push({ name, fn });
 
-// Test suite
-async function runTests() {
-  console.log('\n=== Testing Hook Scripts ===\n');
+// --- hooks.json ---
+const hooks = () => JSON.parse(fs.readFileSync(path.join(root, 'hooks', 'hooks.json'), 'utf8')).hooks;
 
-  let passed = 0;
-  let failed = 0;
-
-  const scriptsDir = path.join(__dirname, '..', '..', 'scripts', 'hooks');
-
-  // session-start.js tests
-  console.log('session-start.js:');
-
-  if (await asyncTest('runs without error', async () => {
-    const result = await runScript(path.join(scriptsDir, 'session-start.js'));
-    assert.strictEqual(result.code, 0, `Exit code should be 0, got ${result.code}`);
-  })) passed++; else failed++;
-
-  if (await asyncTest('outputs session info to stderr', async () => {
-    const result = await runScript(path.join(scriptsDir, 'session-start.js'));
-    assert.ok(
-      result.stderr.includes('[SessionStart]') ||
-      result.stderr.includes('Package manager'),
-      'Should output session info'
-    );
-  })) passed++; else failed++;
-
-  // session-end.js tests
-  console.log('\nsession-end.js:');
-
-  if (await asyncTest('runs without error', async () => {
-    const result = await runScript(path.join(scriptsDir, 'session-end.js'));
-    assert.strictEqual(result.code, 0, `Exit code should be 0, got ${result.code}`);
-  })) passed++; else failed++;
-
-  if (await asyncTest('creates or updates session file', async () => {
-    // Run the script
-    await runScript(path.join(scriptsDir, 'session-end.js'));
-
-    // Check if session file was created
-    const sessionsDir = path.join(os.homedir(), '.claude', 'sessions');
-    const today = new Date().toISOString().split('T')[0];
-    const sessionFile = path.join(sessionsDir, `${today}-session.tmp`);
-
-    assert.ok(fs.existsSync(sessionFile), 'Session file should exist');
-  })) passed++; else failed++;
-
-  // pre-compact.js tests
-  console.log('\npre-compact.js:');
-
-  if (await asyncTest('runs without error', async () => {
-    const result = await runScript(path.join(scriptsDir, 'pre-compact.js'));
-    assert.strictEqual(result.code, 0, `Exit code should be 0, got ${result.code}`);
-  })) passed++; else failed++;
-
-  if (await asyncTest('outputs PreCompact message', async () => {
-    const result = await runScript(path.join(scriptsDir, 'pre-compact.js'));
-    assert.ok(result.stderr.includes('[PreCompact]'), 'Should output PreCompact message');
-  })) passed++; else failed++;
-
-  if (await asyncTest('creates compaction log', async () => {
-    await runScript(path.join(scriptsDir, 'pre-compact.js'));
-    const logFile = path.join(os.homedir(), '.claude', 'sessions', 'compaction-log.txt');
-    assert.ok(fs.existsSync(logFile), 'Compaction log should exist');
-  })) passed++; else failed++;
-
-  // suggest-compact.js tests
-  console.log('\nsuggest-compact.js:');
-
-  if (await asyncTest('runs without error', async () => {
-    const result = await runScript(path.join(scriptsDir, 'suggest-compact.js'), '', {
-      CLAUDE_SESSION_ID: 'test-session-' + Date.now()
-    });
-    assert.strictEqual(result.code, 0, `Exit code should be 0, got ${result.code}`);
-  })) passed++; else failed++;
-
-  if (await asyncTest('increments counter on each call', async () => {
-    const sessionId = 'test-counter-' + Date.now();
-
-    // Run multiple times
-    for (let i = 0; i < 3; i++) {
-      await runScript(path.join(scriptsDir, 'suggest-compact.js'), '', {
-        CLAUDE_SESSION_ID: sessionId
-      });
+test('hooks.json: matchers are tool names, not expressions', () => {
+  for (const [event, entries] of Object.entries(hooks())) {
+    for (const e of entries) {
+      assert.ok(/^(\*|[A-Za-z]+(\|[A-Za-z]+)*)$/.test(e.matcher), `${event}: bad matcher ${e.matcher}`);
     }
+  }
+});
 
-    // Check counter file
-    const counterFile = path.join(os.tmpdir(), `claude-tool-count-${sessionId}`);
-    const count = parseInt(fs.readFileSync(counterFile, 'utf8').trim(), 10);
-    assert.strictEqual(count, 3, `Counter should be 3, got ${count}`);
-
-    // Cleanup
-    fs.unlinkSync(counterFile);
-  })) passed++; else failed++;
-
-  if (await asyncTest('suggests compact at threshold', async () => {
-    const sessionId = 'test-threshold-' + Date.now();
-    const counterFile = path.join(os.tmpdir(), `claude-tool-count-${sessionId}`);
-
-    // Set counter to threshold - 1
-    fs.writeFileSync(counterFile, '49');
-
-    const result = await runScript(path.join(scriptsDir, 'suggest-compact.js'), '', {
-      CLAUDE_SESSION_ID: sessionId,
-      COMPACT_THRESHOLD: '50'
-    });
-
-    assert.ok(
-      result.stderr.includes('50 tool calls reached'),
-      'Should suggest compact at threshold'
-    );
-
-    // Cleanup
-    fs.unlinkSync(counterFile);
-  })) passed++; else failed++;
-
-  // evaluate-session.js tests
-  console.log('\nevaluate-session.js:');
-
-  if (await asyncTest('runs without error when no transcript', async () => {
-    const result = await runScript(path.join(scriptsDir, 'evaluate-session.js'));
-    assert.strictEqual(result.code, 0, `Exit code should be 0, got ${result.code}`);
-  })) passed++; else failed++;
-
-  if (await asyncTest('skips short sessions', async () => {
-    const testDir = createTestDir();
-    const transcriptPath = path.join(testDir, 'transcript.jsonl');
-
-    // Create a short transcript (less than 10 user messages)
-    const transcript = Array(5).fill('{"type":"user","content":"test"}\n').join('');
-    fs.writeFileSync(transcriptPath, transcript);
-
-    const result = await runScript(path.join(scriptsDir, 'evaluate-session.js'), '', {
-      CLAUDE_TRANSCRIPT_PATH: transcriptPath
-    });
-
-    assert.ok(
-      result.stderr.includes('Session too short'),
-      'Should indicate session is too short'
-    );
-
-    cleanupTestDir(testDir);
-  })) passed++; else failed++;
-
-  if (await asyncTest('processes sessions with enough messages', async () => {
-    const testDir = createTestDir();
-    const transcriptPath = path.join(testDir, 'transcript.jsonl');
-
-    // Create a longer transcript (more than 10 user messages)
-    const transcript = Array(15).fill('{"type":"user","content":"test"}\n').join('');
-    fs.writeFileSync(transcriptPath, transcript);
-
-    const result = await runScript(path.join(scriptsDir, 'evaluate-session.js'), '', {
-      CLAUDE_TRANSCRIPT_PATH: transcriptPath
-    });
-
-    assert.ok(
-      result.stderr.includes('15 messages'),
-      'Should report message count'
-    );
-
-    cleanupTestDir(testDir);
-  })) passed++; else failed++;
-
-  // hooks.json validation
-  console.log('\nhooks.json Validation:');
-
-  if (test('hooks.json is valid JSON', () => {
-    const hooksPath = path.join(__dirname, '..', '..', 'hooks', 'hooks.json');
-    const content = fs.readFileSync(hooksPath, 'utf8');
-    JSON.parse(content); // Will throw if invalid
-  })) passed++; else failed++;
-
-  if (test('hooks.json has required event types', () => {
-    const hooksPath = path.join(__dirname, '..', '..', 'hooks', 'hooks.json');
-    const hooks = JSON.parse(fs.readFileSync(hooksPath, 'utf8'));
-
-    assert.ok(hooks.hooks.PreToolUse, 'Should have PreToolUse hooks');
-    assert.ok(hooks.hooks.PostToolUse, 'Should have PostToolUse hooks');
-    assert.ok(hooks.hooks.SessionStart, 'Should have SessionStart hooks');
-    assert.ok(hooks.hooks.Stop, 'Should have Stop hooks');
-    assert.ok(hooks.hooks.PreCompact, 'Should have PreCompact hooks');
-  })) passed++; else failed++;
-
-  if (test('all hook commands use node', () => {
-    const hooksPath = path.join(__dirname, '..', '..', 'hooks', 'hooks.json');
-    const hooks = JSON.parse(fs.readFileSync(hooksPath, 'utf8'));
-
-    const checkHooks = (hookArray) => {
-      for (const entry of hookArray) {
-        for (const hook of entry.hooks) {
-          if (hook.type === 'command') {
-            assert.ok(
-              hook.command.startsWith('node'),
-              `Hook command should start with 'node': ${hook.command.substring(0, 50)}...`
-            );
-          }
-        }
-      }
-    };
-
-    for (const [eventType, hookArray] of Object.entries(hooks.hooks)) {
-      checkHooks(hookArray);
+test('hooks.json: every command is a plugin script that exists', () => {
+  for (const entries of Object.values(hooks())) {
+    for (const h of entries.flatMap(e => e.hooks)) {
+      const m = h.command.match(/^node "\$\{CLAUDE_PLUGIN_ROOT\}\/(scripts\/hooks\/[\w-]+\.js)"$/);
+      assert.ok(m, `inline or odd command: ${h.command.slice(0, 60)}`);
+      assert.ok(fs.existsSync(path.join(root, m[1])), `missing ${m[1]}`);
     }
-  })) passed++; else failed++;
+  }
+});
 
-  if (test('script references use CLAUDE_PLUGIN_ROOT variable', () => {
-    const hooksPath = path.join(__dirname, '..', '..', 'hooks', 'hooks.json');
-    const hooks = JSON.parse(fs.readFileSync(hooksPath, 'utf8'));
+test('hooks.json: nothing relies on SessionEnd and its 1.5s limit', () => {
+  assert.strictEqual(hooks().SessionEnd, undefined);
+});
 
-    const checkHooks = (hookArray) => {
-      for (const entry of hookArray) {
-        for (const hook of entry.hooks) {
-          if (hook.type === 'command' && hook.command.includes('scripts/hooks/')) {
-            // Check for the literal string "${CLAUDE_PLUGIN_ROOT}" in the command
-            const hasPluginRoot = hook.command.includes('${CLAUDE_PLUGIN_ROOT}');
-            assert.ok(
-              hasPluginRoot,
-              `Script paths should use CLAUDE_PLUGIN_ROOT: ${hook.command.substring(0, 80)}...`
-            );
-          }
-        }
-      }
-    };
+// --- pre-bash.js ---
+test('dev server outside tmux is blocked with exit 2', () => {
+  for (const c of ['npm run dev', 'cd web && pnpm dev', 'PORT=1 bun run dev', 'npm run dev:web']) {
+    const r = run('pre-bash.js', bash(c));
+    assert.strictEqual(r.code, 2, c);
+    assert.ok(r.stderr.includes('tmux'), c);
+  }
+});
 
-    for (const [eventType, hookArray] of Object.entries(hooks.hooks)) {
-      checkHooks(hookArray);
-    }
-  })) passed++; else failed++;
+test('dev server is allowed in tmux, in the background, or only mentioned', () => {
+  const ok = c => assert.strictEqual(run('pre-bash.js', c).code, 0, JSON.stringify(c));
+  ok(bash('tmux new-session -d -s dev "npm run dev"'));
+  ok(bash('npm run dev', { run_in_background: true }));
+  ok(bash('grep -r "npm run dev" .'));
+  ok(bash('echo npm run dev'));
+  assert.strictEqual(run('pre-bash.js', bash('npm run dev'), { env: { TMUX: '1' } }).code, 0);
+});
 
-  // Summary
-  console.log('\n=== Test Results ===');
-  console.log(`Passed: ${passed}`);
-  console.log(`Failed: ${failed}`);
-  console.log(`Total:  ${passed + failed}\n`);
+test('long command and git push reminders reach the user', () => {
+  assert.ok(json(run('pre-bash.js', bash('npm test'))).systemMessage.includes('tmux'));
+  assert.ok(json(run('pre-bash.js', bash('git push origin main'))).systemMessage.includes('push'));
+  assert.strictEqual(run('pre-bash.js', bash('ls')).stdout, '');
+});
 
-  process.exit(failed > 0 ? 1 : 0);
+// --- pre-write.js ---
+const write = (cwd, rel) => ({ tool_name: 'Write', cwd, tool_input: { file_path: path.resolve(cwd, rel) } });
+
+test('a stray new .md or .txt is blocked with exit 2', () => {
+  const d = dir();
+  for (const f of ['NOTES.md', 'sub/summary.txt']) {
+    assert.strictEqual(run('pre-write.js', write(d, f)).code, 2, f);
+  }
+});
+
+test('expected documents, existing files and outside paths are allowed', () => {
+  const d = dir();
+  put(path.join(d, 'old.md'));
+  const allowed = ['README.md', 'DESCRIPTION.md', 'SKILL.md', 'CHANGELOG.md', 'docs/a.md',
+    '.claude/plans/x.md', 'skills/learned/x.md', 'commands/x.md', 'agents/x.md',
+    'requirements-dev.txt', 'CMakeLists.txt', 'old.md', '../outside.md', 'a.js'];
+  for (const f of allowed) assert.strictEqual(run('pre-write.js', write(d, f)).code, 0, f);
+});
+
+// --- suggest-compact.js ---
+test('compact suggestion fires at the threshold, per session', () => {
+  const home = dir('home');
+  const go = id => run('suggest-compact.js', { session_id: id }, { home, env: { COMPACT_THRESHOLD: '3' } });
+  assert.strictEqual(go('a').stdout, '');
+  assert.strictEqual(go('a').stdout, '');
+  assert.strictEqual(go('b').stdout, '');
+  assert.ok(json(go('a')).systemMessage.includes('/compact'));
+});
+
+test('a hostile session id cannot escape the state folder', () => {
+  const home = dir('home');
+  run('suggest-compact.js', { session_id: '../../../escaped' }, { home });
+  assert.ok(!fs.existsSync(path.join(home, 'escaped')));
+  assert.strictEqual(fs.readdirSync(path.join(home, '.claude', 'sessions', 'state')).length, 1);
+});
+
+// --- post-bash.js ---
+test('PR URL is passed back', () => {
+  const r = run('post-bash.js', {
+    ...bash('gh pr create --fill'),
+    tool_response: { stdout: 'https://github.com/o/r/pull/7\n', stderr: '' }
+  });
+  assert.ok(context(r).includes('gh pr view 7 --repo o/r'));
+});
+
+// --- post-edit.js ---
+const edit = file => ({ tool_name: 'Edit', tool_input: { file_path: file } });
+
+function fakeTool(project, name, body) {
+  const base = path.join(project, 'node_modules', name);
+  const bin = name === 'typescript' ? 'tsc' : name;
+  put(path.join(base, 'package.json'), JSON.stringify({ name, bin: { [bin]: 'cli.js' } }));
+  put(path.join(base, 'cli.js'), body);
 }
 
-runTests();
+test('formatter gets the real file name, and no shell touches it', () => {
+  const d = dir();
+  const file = put(path.join(d, 'a$(touch PWNED) b.js'));
+  fakeTool(d, 'prettier', `require('fs').writeFileSync(${JSON.stringify(path.join(d, 'args.json'))}, JSON.stringify(process.argv.slice(2)))`);
+  assert.strictEqual(run('post-edit.js', edit(file)).code, 0);
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(d, 'args.json'))), ['--write', file]);
+  assert.ok(!fs.existsSync(path.join(d, 'PWNED')) && !fs.existsSync('PWNED'));
+});
+
+test('type errors for the edited file are passed back', () => {
+  const d = dir();
+  put(path.join(d, 'tsconfig.json'), '{}');
+  const file = put(path.join(d, 'src', 'a.ts'));
+  fakeTool(d, 'typescript', `console.log('src/a.ts(1,1): error TS1: broken');console.log('src/other.ts(1,1): error TS2: no');process.exit(2)`);
+  const out = context(run('post-edit.js', edit(file)));
+  assert.ok(out.includes('TS1') && !out.includes('TS2'), out);
+});
+
+test('console.log is passed back, and nothing is downloaded without local tools', () => {
+  const d = dir();
+  const file = put(path.join(d, 'a.ts'), 'const x = 1;\nconsole.log(x);\n// console.log(no)\n');
+  const out = context(run('post-edit.js', edit(file), { env: { PATH: '' } }));
+  assert.ok(out.includes('2: console.log(x);') && !out.includes('3:'), out);
+});
+
+// --- console-audit.js ---
+test('console audit covers untracked files and works from a subfolder', () => {
+  const d = gitRepo();
+  put(path.join(d, 'sub', 'a.js'), 'console.log(1);\n');
+  put(path.join(d, 'sub', 'new.ts'), 'console.log(2);\n');
+  const msg = json(run('console-audit.js', { cwd: path.join(d, 'sub') })).systemMessage;
+  assert.ok(msg.includes('sub/a.js') && msg.includes('sub/new.ts'), msg);
+});
+
+// --- session notes ---
+test('a session note is saved on Stop and read back on SessionStart, per project', () => {
+  const home = dir('home');
+  const d = gitRepo();
+  put(path.join(d, 'changed.js'));
+  assert.strictEqual(run('session-end.js', { cwd: d }, { home }).code, 0);
+  const out = run('session-start.js', { cwd: d }, { home }).stdout;
+  assert.ok(out.includes('changed.js') && out.includes('Branch:'), out);
+  assert.ok(!run('session-start.js', { cwd: dir() }, { home }).stdout.includes('changed.js'));
+});
+
+test('compaction is recorded and survives the next save', () => {
+  const home = dir('home');
+  const d = gitRepo();
+  run('pre-compact.js', { cwd: d }, { home });
+  run('session-end.js', { cwd: d }, { home });
+  assert.ok(run('session-start.js', { cwd: d }, { home }).stdout.includes('Compacted at'));
+});
+
+// --- evaluate-session.js ---
+test('long sessions get one /learn nudge, counting real prompts only', () => {
+  const home = dir('home');
+  const prompt = JSON.stringify({ type: 'user', message: { content: 'hi' } });
+  const result = JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result' }] } });
+  const short = put(path.join(dir(), 't.jsonl'), [...Array(5).fill(prompt), ...Array(20).fill(result)].join('\n'));
+  const long = put(path.join(dir(), 't.jsonl'), Array(12).fill(prompt).join('\n'));
+  const go = t => run('evaluate-session.js', { session_id: 's', transcript_path: t }, { home });
+  assert.strictEqual(go(short).stdout, '');
+  assert.ok(json(go(long)).systemMessage.includes('/learn'));
+  assert.strictEqual(go(long).stdout, '');
+});
+
+// --- round two ---
+test('dev server words inside quotes or a heredoc are not a dev server', () => {
+  for (const c of ['git commit -m "docs; npm run dev"', "echo 'a && pnpm dev'", 'cat > x <<EOF\nnpm run dev\nEOF']) {
+    assert.strictEqual(run('pre-bash.js', bash(c)).code, 0, c);
+  }
+  assert.strictEqual(run('pre-bash.js', bash('(cd web && npm run dev)')).code, 2);
+});
+
+test('a solution-style tsconfig still type checks the file', () => {
+  const d = dir();
+  put(path.join(d, 'tsconfig.json'), '{ "files": [], "references": [{ "path": "./tsconfig.app.json" }] }');
+  put(path.join(d, 'tsconfig.app.json'), '{}');
+  const file = put(path.join(d, 'src', 'a.ts'));
+  fakeTool(d, 'typescript', `if (process.argv.join(' ').includes('tsconfig.app.json')) { console.log('src/a.ts(1,1): error TS1: broken'); process.exit(2) }`);
+  assert.ok(context(run('post-edit.js', edit(file))).includes('TS1'));
+});
+
+test('a formatter that fails says so', () => {
+  const d = dir();
+  const file = put(path.join(d, 'a.js'));
+  fakeTool(d, 'prettier', `console.error('SyntaxError: nope');process.exit(2)`);
+  assert.ok(context(run('post-edit.js', edit(file))).includes('SyntaxError: nope'));
+});
+
+test('the console warning is not repeated until the list changes', () => {
+  const home = dir('home');
+  const d = gitRepo();
+  put(path.join(d, 'one.js'), 'console.log(1)');
+  const go = () => run('console-audit.js', { cwd: d, session_id: 's' }, { home }).stdout;
+  assert.ok(go().includes('one.js'));
+  assert.strictEqual(go(), '');
+  put(path.join(d, 'two.js'), 'console.log(2)');
+  assert.ok(go().includes('two.js'));
+});
+
+test('no empty note is saved outside a git repository', () => {
+  const home = dir('home');
+  const d = dir();
+  run('session-end.js', { cwd: d }, { home });
+  assert.strictEqual(run('session-start.js', { cwd: d }, { home }).stdout.includes('Branch:'), false);
+});
+
+test('broken input never crashes a hook', () => {
+  for (const f of fs.readdirSync(path.join(root, 'scripts', 'hooks'))) {
+    assert.strictEqual(run(f, 'not json').code, 0, f);
+  }
+});
+
+let passed = 0;
+let failed = 0;
+for (const t of tests) {
+  try {
+    t.fn();
+    passed++;
+    console.log(`  ✓ ${t.name}`);
+  } catch (err) {
+    failed++;
+    console.log(`  ✗ ${t.name}\n    ${err.message.split('\n')[0]}`);
+  }
+}
+fs.rmSync(tmp, { recursive: true, force: true });
+console.log(`\nPassed: ${passed}\nFailed: ${failed}`);
+process.exit(failed ? 1 : 0);

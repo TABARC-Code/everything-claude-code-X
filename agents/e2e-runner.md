@@ -2,7 +2,6 @@
 name: e2e-runner
 description: End-to-end testing specialist using Playwright. Use PROACTIVELY for generating, maintaining, and running E2E tests. Manages test journeys, quarantines flaky tests, uploads artifacts (screenshots, videos, traces), and ensures critical user flows work.
 tools: Read, Write, Edit, Bash, Grep, Glob
-model: opus
 ---
 
 # E2E Test Runner
@@ -560,11 +559,13 @@ await browser.stopTracing()
 
 ### Video Recording
 ```typescript
-// Configured in playwright.config.ts
-use: {
-  video: 'retain-on-failure', // Only save video if test fails
-  videosPath: 'artifacts/videos/'
-}
+// playwright.config.ts
+export default defineConfig({
+  outputDir: 'artifacts/test-results', // videos land here
+  use: {
+    video: 'retain-on-failure' // only keep video if a test fails
+  }
+})
 ```
 
 ## CI/CD Integration

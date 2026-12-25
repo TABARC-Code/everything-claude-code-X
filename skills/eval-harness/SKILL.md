@@ -1,10 +1,15 @@
+---
+name: eval-harness
+description: Use when you need to define what passing looks like before building, or to measure how reliably something works.
+---
+
 # Eval Harness Skill
 
-A formal evaluation framework for Claude Code sessions, implementing eval-driven development (EDD) principles.
+A formal evaluation framework for coding sessions, implementing eval-driven development (EDD) principles.
 
 ## Philosophy
 
-Eval-Driven Development treats evals as the "unit tests of AI development":
+Eval-Driven Development treats evals as the "unit tests of the work":
 - Define expected behavior BEFORE implementation
 - Run evals continuously during development
 - Track regressions with each change
@@ -13,10 +18,10 @@ Eval-Driven Development treats evals as the "unit tests of AI development":
 ## Eval Types
 
 ### Capability Evals
-Test if Claude can do something it couldn't before:
+Test whether it can do something it couldn't before:
 ```markdown
 [CAPABILITY EVAL: feature-name]
-Task: Description of what Claude should accomplish
+Task: Description of what should be accomplished
 Success Criteria:
   - [ ] Criterion 1
   - [ ] Criterion 2
@@ -45,14 +50,14 @@ Deterministic checks using code:
 grep -q "export function handleAuth" src/auth.ts && echo "PASS" || echo "FAIL"
 
 # Check if tests pass
-npm test -- --testPathPattern="auth" && echo "PASS" || echo "FAIL"
+npm test -- auth && echo "PASS" || echo "FAIL"
 
 # Check if build succeeds
 npm run build && echo "PASS" || echo "FAIL"
 ```
 
 ### 2. Model-Based Grader
-Use Claude to evaluate open-ended outputs:
+Use a written rubric to evaluate open-ended outputs:
 ```markdown
 [MODEL GRADER PROMPT]
 Evaluate the following code change:
@@ -118,7 +123,7 @@ Write code to pass the defined evals.
 [Run each capability eval, record PASS/FAIL]
 
 # Run regression evals
-npm test -- --testPathPattern="existing"
+npm test -- existing
 
 # Generate report
 ```
@@ -219,3 +224,19 @@ Capability: 5/5 passed (pass@3: 100%)
 Regression: 3/3 passed (pass^3: 100%)
 Status: SHIP IT
 ```
+
+## How this skill connects
+
+1. **Think**: what would convince a sceptic?
+2. **Do**: write the checks before the code
+3. **Check**: run them more than once and record the results
+
+**Takes from:** `tdd-workflow`
+**Gives to:** `verification-loop`
+
+It runs both ways. If a later skill finds a problem, take it back to the one that should have caught it.
+
+This skill is never finished:
+
+- **Keep (+):** when something here saved you, note why and make it easier to find.
+- **Change (-):** when it misled you or got skipped, fix it, and add a check to `tests/skills/skills.test.js` so it stays fixed.

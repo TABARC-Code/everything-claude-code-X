@@ -26,7 +26,7 @@ const { log } = require('./lib/utils');
 
 function showHelp() {
   console.log(`
-Package Manager Setup for Claude Code
+Package Manager Setup
 
 Usage:
   node scripts/setup-package-manager.js [options] [package-manager]

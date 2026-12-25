@@ -1,6 +1,6 @@
 ---
 name: tdd-workflow
-description: Use this skill when writing new features, fixing bugs, or refactoring code. Enforces test-driven development with 80%+ coverage including unit, integration, and E2E tests.
+description: Use when writing a feature, fixing a bug or refactoring, before any implementation code exists.
 ---
 
 # Test-Driven Development Workflow
@@ -190,10 +190,7 @@ test('user can search and filter markets', async ({ page }) => {
   // Search for markets
   await page.fill('input[placeholder="Search markets"]', 'election')
 
-  // Wait for debounce and results
-  await page.waitForTimeout(600)
-
-  // Verify search results displayed
+  // No fixed sleeps: expect() retries until the debounced results arrive
   const results = page.locator('[data-testid="market-card"]')
   await expect(results).toHaveCount(5, { timeout: 5000 })
 
@@ -299,7 +296,7 @@ npm run test:coverage
 ```json
 {
   "jest": {
-    "coverageThresholds": {
+    "coverageThreshold": {
       "global": {
         "branches": 80,
         "functions": 80,
@@ -407,3 +404,19 @@ npm test && npm run lint
 ---
 
 **Remember**: Tests are not optional. They are the safety net that enables confident refactoring, rapid development, and production reliability.
+
+## How this skill connects
+
+1. **Think**: what should happen, in one sentence?
+2. **Do**: write the test and watch it fail
+3. **Check**: make it pass, then tidy
+
+**Takes from:** `backend-patterns`, `frontend-patterns`, `security-review`
+**Gives to:** `eval-harness`, `verification-loop`
+
+It runs both ways. If a later skill finds a problem, take it back to the one that should have caught it.
+
+This skill is never finished:
+
+- **Keep (+):** when something here saved you, note why and make it easier to find.
+- **Change (-):** when it misled you or got skipped, fix it, and add a check to `tests/skills/skills.test.js` so it stays fixed.

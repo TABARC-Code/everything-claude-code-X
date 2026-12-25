@@ -1,6 +1,6 @@
 ---
 name: frontend-patterns
-description: Frontend development patterns for React, Next.js, state management, performance optimization, and UI best practices.
+description: Use when building React or Next.js components, hooks, state, forms, animation or keyboard and focus handling.
 ---
 
 # Frontend Development Patterns
@@ -102,7 +102,10 @@ export function DataLoader<T>({ url, children }: DataLoaderProps<T>) {
 
   useEffect(() => {
     fetch(url)
-      .then(res => res.json())
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        return res.json()
+      })
       .then(setData)
       .catch(setError)
       .finally(() => setLoading(false))
@@ -158,22 +161,32 @@ export function useQuery<T>(
   const [error, setError] = useState<Error | null>(null)
   const [loading, setLoading] = useState(false)
 
+  // Callers pass a new function and object on every render. Keep them in refs,
+  // or the effect below fetches, re-renders and fetches again for ever.
+  const fetcherRef = useRef(fetcher)
+  const optionsRef = useRef(options)
+
+  useEffect(() => {
+    fetcherRef.current = fetcher
+    optionsRef.current = options
+  })
+
   const refetch = useCallback(async () => {
     setLoading(true)
     setError(null)
 
     try {
-      const result = await fetcher()
+      const result = await fetcherRef.current()
       setData(result)
-      options?.onSuccess?.(result)
+      optionsRef.current?.onSuccess?.(result)
     } catch (err) {
       const error = err as Error
       setError(error)
-      options?.onError?.(error)
+      optionsRef.current?.onError?.(error)
     } finally {
       setLoading(false)
     }
-  }, [fetcher, options])
+  }, [])
 
   useEffect(() => {
     if (options?.enabled !== false) {
@@ -285,7 +298,7 @@ export function useMarkets() {
 ```typescript
 // ✅ useMemo for expensive computations
 const sortedMarkets = useMemo(() => {
-  return markets.sort((a, b) => b.volume - a.volume)
+  return [...markets].sort((a, b) => b.volume - a.volume)
 }, [markets])
 
 // ✅ useCallback for functions passed to children
@@ -629,3 +642,19 @@ export function Modal({ isOpen, onClose, children }: ModalProps) {
 ```
 
 **Remember**: Modern frontend patterns enable maintainable, performant user interfaces. Choose patterns that fit your project complexity.
+
+## How this skill connects
+
+1. **Think**: what does the person see while it loads, fails or is empty?
+2. **Do**: build the smallest component that covers those
+3. **Check**: try it with the keyboard only
+
+**Takes from:** `coding-standards`
+**Gives to:** `tdd-workflow`, `security-review`
+
+It runs both ways. If a later skill finds a problem, take it back to the one that should have caught it.
+
+This skill is never finished:
+
+- **Keep (+):** when something here saved you, note why and make it easier to find.
+- **Change (-):** when it misled you or got skipped, fix it, and add a check to `tests/skills/skills.test.js` so it stays fixed.

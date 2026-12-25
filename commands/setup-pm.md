@@ -37,7 +37,7 @@ When determining which package manager to use, the following order is checked:
 ## Configuration Files
 
 ### Global Configuration
-```json
+```jsonc
 // ~/.claude/package-manager.json
 {
   "packageManager": "pnpm"
@@ -45,7 +45,7 @@ When determining which package manager to use, the following order is checked:
 ```
 
 ### Project Configuration
-```json
+```jsonc
 // .claude/package-manager.json
 {
   "packageManager": "bun"

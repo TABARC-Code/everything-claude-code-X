@@ -1,3 +1,7 @@
+---
+description: Run a chain of helpers over one task
+---
+
 # Orchestrate Command
 
 Sequential agent workflow for complex tasks.
@@ -17,7 +21,7 @@ planner -> tdd-guide -> code-reviewer -> security-reviewer
 ### bugfix
 Bug investigation and fix workflow:
 ```
-explorer -> tdd-guide -> code-reviewer
+planner -> tdd-guide -> code-reviewer
 ```
 
 ### refactor

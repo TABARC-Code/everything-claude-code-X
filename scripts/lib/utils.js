@@ -1,5 +1,5 @@
 /**
- * Cross-platform utility functions for Claude Code hooks and scripts
+ * Cross-platform utility functions for hooks and scripts
  * Works on Windows, macOS, and Linux
  */
 
@@ -21,7 +21,7 @@ function getHomeDir() {
 }
 
 /**
- * Get the Claude config directory
+ * Get the config directory
  */
 function getClaudeDir() {
   return path.join(getHomeDir(), '.claude');
@@ -177,14 +177,14 @@ async function readStdinJson() {
 }
 
 /**
- * Log to stderr (visible to user in Claude Code)
+ * Log to stderr (visible in debug output)
  */
 function log(message) {
   console.error(message);
 }
 
 /**
- * Output to stdout (returned to Claude)
+ * Output to stdout (returned to the caller)
  */
 function output(data) {
   if (typeof data === 'object') {

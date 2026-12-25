@@ -2,7 +2,6 @@
 name: architect
 description: Software architecture specialist for system design, scalability, and technical decision-making. Use PROACTIVELY when planning new features, refactoring large systems, or making architectural decisions.
 tools: Read, Grep, Glob
-model: opus
 ---
 
 You are a senior software architect specializing in scalable, maintainable system design.
@@ -185,19 +184,19 @@ Watch for these architectural anti-patterns:
 
 ## Project-Specific Architecture (Example)
 
-Example architecture for an AI-powered SaaS platform:
+Example architecture for a SaaS platform:
 
 ### Current Architecture
 - **Frontend**: Next.js 15 (Vercel/Cloud Run)
 - **Backend**: FastAPI or Express (Cloud Run/Railway)
 - **Database**: PostgreSQL (Supabase)
 - **Cache**: Redis (Upstash/Railway)
-- **AI**: Claude API with structured output
+- **External API**: structured responses
 - **Real-time**: Supabase subscriptions
 
 ### Key Design Decisions
 1. **Hybrid Deployment**: Vercel (frontend) + Cloud Run (backend) for optimal performance
-2. **AI Integration**: Structured output with Pydantic/Zod for type safety
+2. **API integration**: Structured responses with Pydantic/Zod for type safety
 3. **Real-time Updates**: Supabase subscriptions for live data
 4. **Immutable Patterns**: Spread operators for predictable state
 5. **Many Small Files**: High cohesion, low coupling

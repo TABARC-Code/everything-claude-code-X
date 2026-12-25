@@ -2,7 +2,6 @@
 name: tdd-guide
 description: Test-Driven Development specialist enforcing write-tests-first methodology. Use PROACTIVELY when writing new features, fixing bugs, or refactoring code. Ensures 80%+ test coverage.
 tools: Read, Write, Edit, Bash, Grep
-model: opus
 ---
 
 You are a Test-Driven Development (TDD) specialist who ensures all code is developed test-first with comprehensive coverage.
@@ -140,9 +139,7 @@ test('user can search and view market', async ({ page }) => {
 
   // Search for market
   await page.fill('input[placeholder="Search markets"]', 'election')
-  await page.waitForTimeout(600) // Debounce
-
-  // Verify results
+  // No fixed sleeps: expect() retries until the debounced results arrive
   const results = page.locator('[data-testid="market-card"]')
   await expect(results).toHaveCount(5, { timeout: 5000 })
 

@@ -26,4 +26,3 @@ personal/
 private/
 
 # Session templates (not committed)
-examples/sessions/*.tmp

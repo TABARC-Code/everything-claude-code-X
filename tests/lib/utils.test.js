@@ -61,14 +61,14 @@ function runTests() {
   if (test('getClaudeDir returns path under home', () => {
     const claudeDir = utils.getClaudeDir();
     const homeDir = utils.getHomeDir();
-    assert.ok(claudeDir.startsWith(homeDir), 'Claude dir should be under home');
+    assert.ok(claudeDir.startsWith(homeDir), 'Config dir should be under home');
     assert.ok(claudeDir.includes('.claude'), 'Should contain .claude');
   })) passed++; else failed++;
 
-  if (test('getSessionsDir returns path under Claude dir', () => {
+  if (test('getSessionsDir returns path under config dir', () => {
     const sessionsDir = utils.getSessionsDir();
     const claudeDir = utils.getClaudeDir();
-    assert.ok(sessionsDir.startsWith(claudeDir), 'Sessions should be under Claude dir');
+    assert.ok(sessionsDir.startsWith(claudeDir), 'Sessions should be under config dir');
     assert.ok(sessionsDir.includes('sessions'), 'Should contain sessions');
   })) passed++; else failed++;
 

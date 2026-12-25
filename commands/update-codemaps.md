@@ -1,3 +1,7 @@
+---
+description: Refresh the architecture maps from the source
+---
+
 # Update Codemaps
 
 Analyze the codebase structure and update architecture documentation:

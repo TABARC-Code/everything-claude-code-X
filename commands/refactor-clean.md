@@ -1,3 +1,7 @@
+---
+description: Remove dead code, testing as you go
+---
+
 # Refactor Clean
 
 Safely identify and remove dead code with test verification:
