@@ -126,7 +126,7 @@ Detailed instructions...
 
 **Hooks** should include descriptions:
 
-```json
+```text
 {
   "matcher": "...",
   "hooks": [...],

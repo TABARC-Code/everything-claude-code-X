@@ -167,7 +167,7 @@ export function unusedHelper() {
 ```
 
 ### 3. Duplicate Components
-```typescript
+```text
 // ❌ Multiple similar components
 components/Button.tsx
 components/PrimaryButton.tsx
@@ -178,7 +178,7 @@ components/Button.tsx (with variant prop)
 ```
 
 ### 4. Unused Dependencies
-```json
+```jsonc
 // ❌ Package installed but not imported
 {
   "dependencies": {

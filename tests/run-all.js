@@ -14,7 +14,8 @@ const testFiles = [
   'lib/utils.test.js',
   'lib/package-manager.test.js',
   'hooks/hooks.test.js',
-  'skills/skills.test.js'
+  'skills/skills.test.js',
+  'skills/repo.test.js'
 ];
 
 console.log('╔══════════════════════════════════════════════════════════╗');

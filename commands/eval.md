@@ -1,3 +1,7 @@
+---
+description: Define, check and report evals for a feature
+---
+
 # Eval Command
 
 Manage eval-driven development workflow.

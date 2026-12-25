@@ -1,3 +1,7 @@
+---
+description: Save a reusable pattern from this session
+---
+
 # /learn - Extract Reusable Patterns
 
 Analyze the current session and extract any patterns worth saving as skills.

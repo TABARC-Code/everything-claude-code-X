@@ -139,7 +139,7 @@ interface User {
 ```
 
 **Pattern 4: Import Errors**
-```typescript
+```text
 // ❌ ERROR: Cannot find module '@/lib/utils'
 import { formatDate } from '@/lib/utils'
 
@@ -224,7 +224,7 @@ async function fetchData() {
 ```
 
 **Pattern 9: Module Not Found**
-```typescript
+```text
 // ❌ ERROR: Cannot find module 'react' or its corresponding type declarations
 import React from 'react'
 

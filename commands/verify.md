@@ -1,3 +1,7 @@
+---
+description: Run build, types, lint and tests
+---
+
 # Verification Command
 
 Run comprehensive verification on current codebase state.

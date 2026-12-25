@@ -11,7 +11,7 @@ Backend architecture patterns and best practices for scalable server-side applic
 
 ### RESTful API Structure
 
-```typescript
+```text
 // ✅ Resource-based URLs
 GET    /api/markets                 # List resources
 GET    /api/markets/:id             # Get single resource

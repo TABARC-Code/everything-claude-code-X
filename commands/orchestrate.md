@@ -1,3 +1,7 @@
+---
+description: Run a chain of helpers over one task
+---
+
 # Orchestrate Command
 
 Sequential agent workflow for complex tasks.

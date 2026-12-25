@@ -1,3 +1,7 @@
+---
+description: Sync the docs with package.json and the example env file
+---
+
 # Update Documentation
 
 Sync documentation from source-of-truth:

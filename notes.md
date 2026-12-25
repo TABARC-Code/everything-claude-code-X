@@ -29,6 +29,15 @@ TABARC-Code
 - A failed build can't hide behind `tail`.
 - Each skill says when to use it and how it links to the others.
 
+## Config and commands
+
+- GitHub and Railway servers moved off deprecated packages.
+- Context7 pointed at a package that didn't exist. Fixed.
+- Server packages pinned to set versions.
+- Every command has a description.
+- Removed a Playwright setting that doesn't exist.
+- Code blocks labelled for what they are.
+
 ## Other
 
 - `/orchestrate bugfix` uses the planner.

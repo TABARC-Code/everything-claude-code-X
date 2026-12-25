@@ -1,3 +1,7 @@
+---
+description: Fix build and type errors one at a time
+---
+
 # Build and Fix
 
 Incrementally fix TypeScript and build errors:

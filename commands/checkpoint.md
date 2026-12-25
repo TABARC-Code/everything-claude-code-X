@@ -1,3 +1,7 @@
+---
+description: Create or compare a workflow checkpoint
+---
+
 # Checkpoint Command
 
 Create or verify a checkpoint in your workflow.
