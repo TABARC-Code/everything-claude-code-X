@@ -1,6 +1,6 @@
-# Contributing to Everything Claude Code
+# Contributing to TABARC Workbench
 
-Thanks for wanting to contribute. This repo is meant to be a community resource for Claude Code users.
+Thanks for wanting to contribute. This repo is meant to be a shared resource.
 
 ## What We're Looking For
 
@@ -60,8 +60,8 @@ New or improved MCP server configs:
 ### 1. Fork the repo
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/everything-claude-code.git
-cd everything-claude-code
+git clone https://github.com/TABARC-Code/everything-claude-code-X.git
+cd everything-claude-code-X
 ```
 
 ### 2. Create a branch
@@ -89,7 +89,6 @@ Place files in the appropriate directory:
 name: agent-name
 description: What it does
 tools: Read, Grep, Glob, Bash
-model: sonnet
 ---
 
 Instructions here...
@@ -137,7 +136,7 @@ Detailed instructions...
 
 ### 5. Test your contribution
 
-Make sure your config works with Claude Code before submitting.
+Make sure your config works before submitting.
 
 ### 6. Submit a PR
 
@@ -184,7 +183,7 @@ Then open a PR with:
 
 ## Questions?
 
-Open an issue or reach out on X: [@affaanmustafa](https://x.com/affaanmustafa)
+Open an issue.
 
 ---
 

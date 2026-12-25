@@ -1,82 +1,33 @@
 #!/usr/bin/env node
 /**
- * Stop Hook (Session End) - Persist learnings when session ends
+ * Stop: save a short note of where this project stands.
  *
- * Cross-platform (Windows, macOS, Linux)
- *
- * Runs when Claude session ends. Creates/updates session log file
- * with timestamp for continuity tracking.
+ * Runs after each response, not on SessionEnd, which only gets 1.5 seconds.
+ * It records branch and changed files. No prompts or transcript text, so
+ * nothing you typed gets replayed into a later session.
  */
 
-const path = require('path');
-const fs = require('fs');
-const {
-  getSessionsDir,
-  getDateString,
-  getTimeString,
-  ensureDir,
-  readFile,
-  writeFile,
-  replaceInFile,
-  log
-} = require('../lib/utils');
+const { main, git, projectDir, projectKey, fs, path } = require('../lib/hook');
+const { getSessionsDir, getDateString, getTimeString, readFile, writeFile } = require('../lib/utils');
 
-async function main() {
-  const sessionsDir = getSessionsDir();
-  const today = getDateString();
-  const sessionFile = path.join(sessionsDir, `${today}-session.tmp`);
+main(input => {
+  const dir = projectDir(input);
+  const file = path.join(getSessionsDir(), `${getDateString()}-${projectKey(input)}-session.tmp`);
+  const compactions = (readFile(file) || '').split('\n').filter(l => l.startsWith('Compacted at'));
 
-  ensureDir(sessionsDir);
+  // Nothing worth remembering about a folder that isn't a repository.
+  if (!git(dir, 'rev-parse', '--git-dir') && !compactions.length) return;
 
-  const currentTime = getTimeString();
+  const branch = git(dir, 'rev-parse', '--abbrev-ref', 'HEAD').trim() || 'not a git repository';
+  const changed = git(dir, 'status', '--porcelain').split('\n').filter(Boolean);
 
-  // If session file exists for today, update the end time
-  if (fs.existsSync(sessionFile)) {
-    const success = replaceInFile(
-      sessionFile,
-      /\*\*Last Updated:\*\*.*/,
-      `**Last Updated:** ${currentTime}`
-    );
-
-    if (success) {
-      log(`[SessionEnd] Updated session file: ${sessionFile}`);
-    }
-  } else {
-    // Create new session file with template
-    const template = `# Session: ${today}
-**Date:** ${today}
-**Started:** ${currentTime}
-**Last Updated:** ${currentTime}
-
----
-
-## Current State
-
-[Session context goes here]
-
-### Completed
-- [ ]
-
-### In Progress
-- [ ]
-
-### Notes for Next Session
--
-
-### Context to Load
-\`\`\`
-[relevant files]
-\`\`\`
-`;
-
-    writeFile(sessionFile, template);
-    log(`[SessionEnd] Created session file: ${sessionFile}`);
-  }
-
-  process.exit(0);
-}
-
-main().catch(err => {
-  console.error('[SessionEnd] Error:', err.message);
-  process.exit(0);
+  writeFile(file, [
+    `# ${getDateString()} ${getTimeString()}`,
+    `Project: ${dir}`,
+    `Branch: ${branch}`,
+    `Uncommitted files (${changed.length}):`,
+    ...changed.slice(0, 30),
+    ...compactions,
+    ''
+  ].join('\n'));
 });

@@ -1,6 +1,6 @@
 ---
 name: strategic-compact
-description: Suggests manual context compaction at logical intervals to preserve context through task phases rather than arbitrary auto-compaction.
+description: Use when a long session is slowing down or you are moving from one phase of work to the next.
 ---
 
 # Strategic Compact Skill
@@ -21,24 +21,24 @@ Strategic compaction at logical boundaries:
 
 ## How It Works
 
-The `suggest-compact.sh` script runs on PreToolUse (Edit/Write) and:
+`scripts/hooks/suggest-compact.js` runs on PreToolUse (Edit/Write) and:
 
-1. **Tracks tool calls** - Counts tool invocations in session
+1. **Tracks edits** - Counts Edit and Write calls in the session
 2. **Threshold detection** - Suggests at configurable threshold (default: 50 calls)
 3. **Periodic reminders** - Reminds every 25 calls after threshold
 
 ## Hook Setup
 
-Add to your `~/.claude/settings.json`:
+These hooks ship with the plugin, so installing it is all you need. Installing by hand? Copy the entry below into `~/.claude/settings.json` and point it at your clone of this repo.
 
 ```json
 {
   "hooks": {
     "PreToolUse": [{
-      "matcher": "tool == \"Edit\" || tool == \"Write\"",
+      "matcher": "Edit|Write",
       "hooks": [{
         "type": "command",
-        "command": "~/.claude/skills/strategic-compact/suggest-compact.sh"
+        "command": "node \"/path/to/tabarc-workbench/scripts/hooks/suggest-compact.js\""
       }]
     }]
   }
@@ -59,5 +59,20 @@ Environment variables:
 
 ## Related
 
-- [The Longform Guide](https://x.com/affaanmustafa/status/2014040193557471352) - Token optimization section
 - Memory persistence hooks - For state that survives compaction
+
+## How this skill connects
+
+1. **Think**: is this a real break between phases?
+2. **Do**: note what must survive
+3. **Check**: compact, then check the note is enough
+
+**Takes from:** nothing, it starts the chain
+**Gives to:** `continuous-learning`
+
+It runs both ways. If a later skill finds a problem, take it back to the one that should have caught it.
+
+This skill is never finished:
+
+- **Keep (+):** when something here saved you, note why and make it easier to find.
+- **Change (-):** when it misled you or got skipped, fix it, and add a check to `tests/skills/skills.test.js` so it stays fixed.

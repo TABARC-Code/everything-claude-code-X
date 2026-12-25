@@ -305,7 +305,7 @@ function getExecCommand(binary, args = '', options = {}) {
 
 /**
  * Interactive prompt for package manager selection
- * Returns a message for Claude to show to user
+ * Returns a message to show the user
  */
 function getSelectionPrompt() {
   const available = getAvailablePackageManagers();

@@ -13,11 +13,12 @@ const testsDir = __dirname;
 const testFiles = [
   'lib/utils.test.js',
   'lib/package-manager.test.js',
-  'hooks/hooks.test.js'
+  'hooks/hooks.test.js',
+  'skills/skills.test.js'
 ];
 
 console.log('╔══════════════════════════════════════════════════════════╗');
-console.log('║           Everything Claude Code - Test Suite            ║');
+console.log('║                  TABARC Workbench - Tests            ║');
 console.log('╚══════════════════════════════════════════════════════════╝');
 console.log();
 

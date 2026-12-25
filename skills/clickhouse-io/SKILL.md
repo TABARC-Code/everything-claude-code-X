@@ -1,6 +1,6 @@
 ---
 name: clickhouse-io
-description: ClickHouse database patterns, query optimization, analytics, and data engineering best practices for high-performance analytical workloads.
+description: Use when writing ClickHouse tables, queries, inserts or materialised views, or when an analytics query is slow or gives odd numbers.
 ---
 
 # ClickHouse Analytics Patterns
@@ -151,57 +151,40 @@ ORDER BY market_id, date;
 ### Bulk Insert (Recommended)
 
 ```typescript
-import { ClickHouse } from 'clickhouse'
+import { createClient } from '@clickhouse/client'
 
-const clickhouse = new ClickHouse({
+const clickhouse = createClient({
   url: process.env.CLICKHOUSE_URL,
-  port: 8123,
-  basicAuth: {
-    username: process.env.CLICKHOUSE_USER,
-    password: process.env.CLICKHOUSE_PASSWORD
-  }
+  username: process.env.CLICKHOUSE_USER,
+  password: process.env.CLICKHOUSE_PASSWORD
 })
 
-// ✅ Batch insert (efficient)
+// ✅ Batch insert. Values travel as data, never pasted into the SQL.
 async function bulkInsertTrades(trades: Trade[]) {
-  const values = trades.map(trade => `(
-    '${trade.id}',
-    '${trade.market_id}',
-    '${trade.user_id}',
-    ${trade.amount},
-    '${trade.timestamp.toISOString()}'
-  )`).join(',')
-
-  await clickhouse.query(`
-    INSERT INTO trades (id, market_id, user_id, amount, timestamp)
-    VALUES ${values}
-  `).toPromise()
+  await clickhouse.insert({
+    table: 'trades',
+    values: trades.map(trade => ({
+      id: trade.id,
+      market_id: trade.market_id,
+      user_id: trade.user_id,
+      amount: trade.amount,
+      timestamp: Math.floor(trade.timestamp.getTime() / 1000)
+    })),
+    format: 'JSONEachRow'
+  })
 }
 
-// ❌ Individual inserts (slow)
-async function insertTrade(trade: Trade) {
-  // Don't do this in a loop!
-  await clickhouse.query(`
-    INSERT INTO trades VALUES ('${trade.id}', ...)
-  `).toPromise()
-}
+// ❌ One insert per row in a loop: slow, and it piles up tiny parts
 ```
 
 ### Streaming Insert
 
 ```typescript
-// For continuous data ingestion
-import { createWriteStream } from 'fs'
-import { pipeline } from 'stream/promises'
-
-async function streamInserts() {
-  const stream = clickhouse.insert('trades').stream()
-
+// For continuous data: collect into batches, send each batch once
+async function streamInserts(dataSource: AsyncIterable<Trade[]>) {
   for await (const batch of dataSource) {
-    stream.write(batch)
+    await bulkInsertTrades(batch)
   }
-
-  await stream.end()
 }
 ```
 
@@ -296,11 +279,16 @@ SELECT
 FROM (
     SELECT
         user_id,
-        min(toDate(timestamp)) AS signup_date,
-        toDate(timestamp) AS activity_date,
+        signup_date,
         dateDiff('day', signup_date, activity_date) AS days_since_signup
-    FROM events
-    GROUP BY user_id, activity_date
+    FROM (
+        -- one row per user per active day, each carrying the first day seen
+        SELECT DISTINCT
+            user_id,
+            toDate(timestamp) AS activity_date,
+            min(toDate(timestamp)) OVER (PARTITION BY user_id) AS signup_date
+        FROM events
+    )
 )
 GROUP BY signup_date
 ORDER BY signup_date DESC;
@@ -309,22 +297,23 @@ ORDER BY signup_date DESC;
 ### Funnel Analysis
 
 ```sql
--- Conversion funnel
+-- Conversion funnel: one row per session first, then count sessions
 SELECT
-    countIf(step = 'viewed_market') AS viewed,
-    countIf(step = 'clicked_trade') AS clicked,
-    countIf(step = 'completed_trade') AS completed,
-    round(clicked / viewed * 100, 2) AS view_to_click_rate,
-    round(completed / clicked * 100, 2) AS click_to_completion_rate
+    countIf(saw) AS viewed,
+    countIf(saw AND tapped) AS clicked,
+    countIf(saw AND tapped AND bought) AS completed,
+    round(clicked / nullIf(viewed, 0) * 100, 2) AS view_to_click_rate,
+    round(completed / nullIf(clicked, 0) * 100, 2) AS click_to_completion_rate
 FROM (
     SELECT
-        user_id,
         session_id,
-        event_type AS step
+        max(event_type = 'viewed_market') AS saw,
+        max(event_type = 'clicked_trade') AS tapped,
+        max(event_type = 'completed_trade') AS bought
     FROM events
-    WHERE event_date = today()
-)
-GROUP BY session_id;
+    WHERE toDate(timestamp) = today()
+    GROUP BY session_id
+);
 ```
 
 ### Cohort Analysis
@@ -381,19 +370,22 @@ import { Client } from 'pg'
 
 const pgClient = new Client({ connectionString: process.env.DATABASE_URL })
 
-pgClient.query('LISTEN market_updates')
+await pgClient.connect()
+await pgClient.query('LISTEN market_updates')
 
 pgClient.on('notification', async (msg) => {
-  const update = JSON.parse(msg.payload)
+  const update = JSON.parse(msg.payload!)
 
-  await clickhouse.insert('market_updates', [
-    {
+  await clickhouse.insert({
+    table: 'market_updates',
+    values: [{
       market_id: update.id,
       event_type: update.operation,  // INSERT, UPDATE, DELETE
-      timestamp: new Date(),
+      timestamp: Math.floor(Date.now() / 1000),
       data: JSON.stringify(update.new_data)
-    }
-  ])
+    }],
+    format: 'JSONEachRow'
+  })
 })
 ```
 
@@ -406,7 +398,7 @@ pgClient.on('notification', async (msg) => {
 
 ### 2. Ordering Key
 - Put most frequently filtered columns first
-- Consider cardinality (high cardinality first)
+- Among those, put low cardinality columns first
 - Order impacts compression
 
 ### 3. Data Types
@@ -427,3 +419,19 @@ pgClient.on('notification', async (msg) => {
 - Review slow query log
 
 **Remember**: ClickHouse excels at analytical workloads. Design tables for your query patterns, batch inserts, and leverage materialized views for real-time aggregations.
+
+## How this skill connects
+
+1. **Think**: which questions must this table answer?
+2. **Do**: design the ordering key and write the query
+3. **Check**: run it on a few rows you can add up by hand
+
+**Takes from:** `backend-patterns`
+**Gives to:** `security-review`
+
+It runs both ways. If a later skill finds a problem, take it back to the one that should have caught it.
+
+This skill is never finished:
+
+- **Keep (+):** when something here saved you, note why and make it easier to find.
+- **Change (-):** when it misled you or got skipped, fix it, and add a check to `tests/skills/skills.test.js` so it stays fixed.

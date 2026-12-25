@@ -1,6 +1,6 @@
 ---
 name: backend-patterns
-description: Backend architecture patterns, API design, database optimization, and server-side best practices for Node.js, Express, and Next.js API routes.
+description: Use when designing or changing server code: API routes, data access, caching, auth, queues or logging in Node.js, Express or Next.js.
 ---
 
 # Backend Development Patterns
@@ -77,7 +77,7 @@ class MarketService {
     return markets.sort((a, b) => {
       const scoreA = results.find(r => r.id === a.id)?.score || 0
       const scoreB = results.find(r => r.id === b.id)?.score || 0
-      return scoreA - scoreB
+      return scoreB - scoreA  // highest score first
     })
   }
 
@@ -171,23 +171,21 @@ async function createMarketWithPosition(
   return data
 }
 
-// SQL function in Supabase
+```
+
+```sql
+-- SQL function in Supabase. A function body is already one transaction.
+-- Don't catch errors in here: let them out, so `error` is set and nothing is kept.
 CREATE OR REPLACE FUNCTION create_market_with_position(
   market_data jsonb,
   position_data jsonb
 )
-RETURNS jsonb
+RETURNS void
 LANGUAGE plpgsql
 AS $$
 BEGIN
-  -- Start transaction automatically
-  INSERT INTO markets VALUES (market_data);
-  INSERT INTO positions VALUES (position_data);
-  RETURN jsonb_build_object('success', true);
-EXCEPTION
-  WHEN OTHERS THEN
-    -- Rollback happens automatically
-    RETURN jsonb_build_object('success', false, 'error', SQLERRM);
+  INSERT INTO markets SELECT * FROM jsonb_populate_record(NULL::markets, market_data);
+  INSERT INTO positions SELECT * FROM jsonb_populate_record(NULL::positions, position_data);
 END;
 $$;
 ```
@@ -278,7 +276,7 @@ export function errorHandler(error: unknown, req: Request): Response {
     return NextResponse.json({
       success: false,
       error: 'Validation failed',
-      details: error.errors
+      details: error.issues
     }, { status: 400 })
   }
 
@@ -318,7 +316,7 @@ async function fetchWithRetry<T>(
       lastError = error as Error
 
       if (i < maxRetries - 1) {
-        // Exponential backoff: 1s, 2s, 4s
+        // Exponential backoff: 1s, then 2s
         const delay = Math.pow(2, i) * 1000
         await new Promise(resolve => setTimeout(resolve, delay))
       }
@@ -394,22 +392,30 @@ export function hasPermission(user: User, permission: Permission): boolean {
   return rolePermissions[user.role].includes(permission)
 }
 
+type Handler = (request: Request, user: JWTPayload) => Promise<Response>
+
 export function requirePermission(permission: Permission) {
-  return async (request: Request) => {
-    const user = await requireAuth(request)
+  return (handler: Handler) => async (request: Request) => {
+    try {
+      const user = await requireAuth(request)
 
-    if (!hasPermission(user, permission)) {
-      throw new ApiError(403, 'Insufficient permissions')
+      if (!hasPermission({ id: user.userId, role: user.role }, permission)) {
+        throw new ApiError(403, 'Insufficient permissions')
+      }
+
+      return await handler(request, user)
+    } catch (error) {
+      return errorHandler(error, request)
     }
-
-    return user
   }
 }
 
 // Usage
-export const DELETE = requirePermission('delete')(async (request: Request) => {
-  // Handler with permission check
-})
+async function deleteMarket(request: Request, user: JWTPayload) {
+  return NextResponse.json({ success: true })
+}
+
+export const DELETE = requirePermission('delete')(deleteMarket)
 ```
 
 ## Rate Limiting
@@ -580,3 +586,19 @@ export async function GET(request: Request) {
 ```
 
 **Remember**: Backend patterns enable scalable, maintainable server-side applications. Choose patterns that fit your complexity level.
+
+## How this skill connects
+
+1. **Think**: what can fail, and who is allowed to do this?
+2. **Do**: pick the smallest pattern that answers it
+3. **Check**: write the failing test, then the code
+
+**Takes from:** `coding-standards`
+**Gives to:** `clickhouse-io`, `security-review`, `tdd-workflow`
+
+It runs both ways. If a later skill finds a problem, take it back to the one that should have caught it.
+
+This skill is never finished:
+
+- **Keep (+):** when something here saved you, note why and make it easier to find.
+- **Change (-):** when it misled you or got skipped, fix it, and add a check to `tests/skills/skills.test.js` so it stays fixed.
