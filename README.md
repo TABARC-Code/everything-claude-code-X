@@ -29,7 +29,7 @@ One warning, and I mean it: the edit checks run the project's own tools. Don't s
 
 ## Skills
 
-Twelve of them, each with a short think, do, check sequence. They link both ways, so a fault found late goes back to whoever should have caught it.
+Thirteen of them, each with a short think, do, check sequence. They link both ways, so a fault found late goes back to whoever should have caught it.
 
 ## Rules
 

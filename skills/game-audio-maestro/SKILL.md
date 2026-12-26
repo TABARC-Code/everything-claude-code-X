@@ -84,7 +84,7 @@ This skill is meant to keep improving through positive and negative feedback loo
 2. **Do**: interview, map, decide, conduct, deliver
 3. **Check**: stage 7, then the listening test
 
-**Takes from:** `barnaby`
+**Takes from:** `barnaby`, `free-resources`
 **Gives to:** `tdd-workflow`
 
 It runs both ways. If the build shows the audio map or the intent was wrong, take it back to where it was decided. The wider orchestra is in `references/orchestra.md`.

@@ -61,7 +61,7 @@ You weigh cost, effort and payoff, put work in a sensible order, and say what to
 3. **Check**: could I predict their next three answers?
 
 **Takes from:** `continuous-learning`
-**Gives to:** `tdd-workflow`, `game-audio-maestro`
+**Gives to:** `tdd-workflow`, `game-audio-maestro`, `free-resources`
 
 It runs both ways. If the tests show the Success line was woolly, bring it back here. Borrow from other skills when one has the better tool for the job.
 
