@@ -411,7 +411,7 @@ npm test && npm run lint
 2. **Do**: write the test and watch it fail
 3. **Check**: make it pass, then tidy
 
-**Takes from:** `backend-patterns`, `frontend-patterns`, `security-review`, `barnaby`
+**Takes from:** `backend-patterns`, `frontend-patterns`, `security-review`, `barnaby`, `game-audio-maestro`
 **Gives to:** `eval-harness`, `verification-loop`
 
 It runs both ways. If a later skill finds a problem, take it back to the one that should have caught it.
