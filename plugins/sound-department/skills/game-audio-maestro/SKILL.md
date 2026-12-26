@@ -51,7 +51,7 @@ Think through each stage in order. A later stage may send you back to an earlier
 Look at whatever exists: design notes, code, asset folders, builds. Never ask what the files already answer.
 
 ### 2. Interview
-Use `sound-interview`. It fills `sound/brief.json` in the project, which everyone in the department reads and writes. Do not advise until the owner has said an explicit yes to the restated intent. Skip the interview for small, clear jobs, and say so.
+Use `sound-interview`. It fills `sound/brief.json` in the project, which everyone in the department reads and writes. Do not advise until the owner has said an explicit yes to the restated intent. With no owner to hand, do only work that is cheap to redo, label it provisional, and save the question for them. Skip the interview for small, clear jobs, and say so.
 
 Work the open goals in the brief one at a time: pick the highest priority, say why, do it, run its done test, then record the result.
 

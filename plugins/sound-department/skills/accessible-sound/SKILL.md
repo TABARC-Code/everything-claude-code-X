@@ -31,6 +31,8 @@ python3 scripts/alerts.py out/alerts --profile gentle
 | `gentle` | sudden sounds distress | slow onset, quieter, lower |
 | `low` | high pitches get missed | square wave on 520 Hz |
 
+These are four alert levels (`info`, `reminder`, `urgent`, `danger`), each with its own cue sheet per profile, so profiles can sit side by side. They are not a sound for every game event: map events to levels, or give event sounds to `composer`.
+
 These are starting points. Play them to the person, in their room, on their device. Change what they tell you to change. For bespoke tunes, hand the need to `composer`.
 
 ## Rules

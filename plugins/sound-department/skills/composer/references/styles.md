@@ -5,7 +5,7 @@ Guesses to react to, not rules. The brief wins.
 | Type | Tempo | Mode | Voices | Watch for |
 |---|---|---|---|---|
 | Cosy, farming | 70 to 100 | major, pentatonic | triangle, sine | loop fatigue |
-| Puzzle | 80 to 110 | lydian, dorian | sine, soft bells | stealing attention |
+| Puzzle | 80 to 110 | lydian, dorian | sine, soft and short | stealing attention |
 | Platformer | 120 to 160 | major, mixolydian | square, drum | jump sound grating |
 | RPG town / field | 80 to 120 | mixolydian, dorian | triangle, pad | themes all alike |
 | Combat | 130 to 170 | minor, harmonic | saw, drum | masking warnings |

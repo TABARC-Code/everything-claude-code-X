@@ -51,12 +51,19 @@ const scriptTest = (name, fn) => hasPython && test(name, fn);
 scriptTest('brief: only an owner yes on complete answers counts, and edits make it stale', () => {
   const file = path.join(tmp(), 'brief.json');
   const brief = (...a) => py('skills/sound-interview/scripts/brief.py', a[0], file, ...a.slice(1));
-  ok(brief('init', '--name', 'T', '--kind', 'agent', '--respondent', 'bot'));
+  assert.notStrictEqual(brief('init', '--name', 'T', '--kind', 'agent', '--respondent', 'bot').status, 0, 'agent interview with no owner');
+  ok(brief('init', '--name', 'T', '--kind', 'agent', '--respondent', 'bot', '--owner', 'Sam'));
   assert.notStrictEqual(brief('confirm', '--by', 'Sam', '--words', 'yes').status, 0, 'confirmed with gaps');
-  for (const q of ['type', 'style', 'player', 'feeling', 'loop', 'states', 'access', 'rights']) ok(brief('answer', q, 'x', '--basis', 'stated'));
+  for (const q of ['type', 'style', 'player', 'feeling', 'loop', 'states', 'access', 'rights']) ok(brief('answer', q, 'x', '--basis', 'stated', '--source', 'chat'));
+  assert.notStrictEqual(brief('answer', 'loop', 'x', '--basis', 'stated').status, 0, 'stated with no source');
   assert.notStrictEqual(brief('confirm', '--by', 'bot', '--words', 'yes').status, 0, 'agent confirmed');
+  assert.notStrictEqual(brief('confirm', '--by', 'Owner', '--words', 'yes').status, 0, 'someone else confirmed');
+  assert.notStrictEqual(brief('confirm', '--by', 'Sam', '--words', 'yes, but no, I am guessing').status, 0, 'conditional yes');
   assert.notStrictEqual(brief('confirm', '--by', 'Sam', '--words', 'sounds good').status, 0, 'soft yes');
   ok(brief('confirm', '--by', 'Sam', '--words', 'Yes, do it'));
+  ok(brief('goal', 'clicks', '--done', 'heard'));
+  ok(brief('goal', 'clicks', '--priority', '1'));
+  assert.ok(brief('show').stdout.includes('goal P1'), 'priority not updated');
   ok(brief('answer', 'loop', 'y', '--basis', 'guess'));
   assert.ok(brief('show').stdout.includes('STALE'));
   assert.ok(brief('next').stdout.includes('Check this guess'));
@@ -81,11 +88,11 @@ scriptTest('alerts: every profile gives four distinct rhythms that pass the cue 
   for (const profile of ['standard', 'gentle', 'low']) {
     const dir = tmp();
     ok(py('skills/accessible-sound/scripts/alerts.py', dir, '--profile', profile));
-    const buzz = JSON.parse(read(dir, 'vibration.json'));
+    const buzz = JSON.parse(read(dir, `vibration_${profile}.json`));
     assert.strictEqual(new Set(Object.values(buzz).map(String)).size, 4);
     assert.ok(fs.statSync(path.join(dir, `${profile}_info.wav`)).size < 44 + 44100 * 2, 'dead air after the alert');
     assert.ok(Object.values(buzz).every(p => p.every(ms => ms >= 0)));
-    ok(py('skills/game-audio-maestro/scripts/cue_check.py', path.join(dir, 'cues.csv'), dir));
+    ok(py('skills/game-audio-maestro/scripts/cue_check.py', path.join(dir, `cues_${profile}.csv`), dir));
   }
 });
 

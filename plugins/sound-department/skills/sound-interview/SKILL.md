@@ -12,13 +12,16 @@ Find out what the project is before anyone writes a note. The result is `sound/b
 `scripts/brief.py` in this skill's folder keeps the brief honest.
 
 ```bash
-python3 scripts/brief.py init sound/brief.json --name "My Game" --kind owner
+python3 scripts/brief.py init sound/brief.json --name "My Game" --owner "Owner name"
+# interviewing an agent: add --kind agent --respondent "agent name"
 python3 scripts/brief.py next sound/brief.json
-python3 scripts/brief.py answer sound/brief.json loop "tap a card" --basis stated
+python3 scripts/brief.py answer sound/brief.json loop "tap a card" --basis stated --source "chat"
 python3 scripts/brief.py goal sound/brief.json "Card sounds" --done "tap, place and win are told apart by ear" --priority 1
 python3 scripts/brief.py confirm sound/brief.json --by "Owner name" --words "yes"
 python3 scripts/brief.py show sound/brief.json
 ```
+
+`scripts/` is in this skill's folder. `sound/brief.json` is in the project, so give both as full paths. The tool cannot tell who is typing: never put the owner's name on a yes they did not give.
 
 ## Read first
 

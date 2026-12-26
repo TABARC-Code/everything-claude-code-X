@@ -9,7 +9,7 @@ Write the music. `scripts/compose.py` in this skill's folder turns a text score 
 
 ## Order of work
 
-1. Read `sound/brief.json`: style, feeling, loop, states. Missing something that would change the music? Send it back to `sound-interview`.
+1. Read `sound/brief.json`: style, feeling, loop, states. Missing something that would change the music? Send it back to `sound-interview`. No owner to ask: record your guess as a guess, write a cheap draft, and label it provisional.
 2. Pick tempo, key, mode, instruments and where the silence goes. `references/styles.md` has starting points by game and app type.
 3. Write a motif of 3 to 6 notes. Say why it fits.
 4. Develop it, do not replace it. `references/theory.md` has the moves.
@@ -31,8 +31,10 @@ One-shots ring out for `tail` seconds (default 1); loops have none.
 `C4:1` is a note and its length in beats. `R` rests. `+` stacks a chord. Voices: `sine`, `triangle`, `square`, `saw`, `drum` (`kick`, `snare`, `hat`).
 
 ```bash
-python3 scripts/compose.py score.json out/theme --stems
+python3 <this skill folder>/scripts/compose.py <project>/sound/scores/theme.json <project>/sound/out/theme_loop --stems
 ```
+
+Put `loop` in the file name of anything that loops, or `audio_check.py` will not test its join.
 
 ## What this is and is not
 

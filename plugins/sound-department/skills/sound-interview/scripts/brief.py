@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Keep a sound brief (JSON). Standard library only. Commands: init, answer, goal, feedback, next, confirm, show."""
-import argparse, datetime, hashlib, json, pathlib, sys
+import argparse, datetime, hashlib, json, pathlib, re, sys
 
 # id, needed before a yes, question
 QUESTIONS = [
@@ -58,20 +58,24 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     def cmd(name):
         p = sub.add_parser(name); p.add_argument("brief"); return p
-    p = cmd("init"); p.add_argument("--name", required=True); p.add_argument("--kind", choices=("owner", "agent"), default="owner"); p.add_argument("--respondent", default="")
+    p = cmd("init"); p.add_argument("--name", required=True); p.add_argument("--kind", choices=("owner", "agent"), default="owner"); p.add_argument("--respondent", default=""); p.add_argument("--owner", default="")
     p = cmd("answer"); p.add_argument("id", choices=[q[0] for q in QUESTIONS]); p.add_argument("value"); p.add_argument("--basis", choices=BASES, required=True); p.add_argument("--source", default="")
-    p = cmd("goal"); p.add_argument("want"); p.add_argument("--done"); p.add_argument("--priority", type=int, choices=range(1, 6), default=3); p.add_argument("--status", choices=STATUS); p.add_argument("--note", default="")
+    p = cmd("goal"); p.add_argument("want"); p.add_argument("--done"); p.add_argument("--priority", type=int, choices=range(1, 6)); p.add_argument("--status", choices=STATUS); p.add_argument("--note", default="")
     p = cmd("feedback"); p.add_argument("note"); p.add_argument("--sender", required=True); p.add_argument("--to", required=True)
     cmd("next"); cmd("show")
     p = cmd("confirm"); p.add_argument("--by", required=True); p.add_argument("--words", required=True)
     a = ap.parse_args()
 
     if a.cmd == "init":
+        if a.kind == "agent" and not (a.owner.strip() and a.respondent.strip()):
+            sys.exit("an agent interview needs --respondent (the agent) and --owner (the person who can say yes)")
+        if a.owner.strip() and a.owner.strip().lower() == a.respondent.strip().lower():
+            sys.exit("the owner and the respondent agent cannot be the same")
         path = pathlib.Path(a.brief)
         if path.exists():
             sys.exit(f"{path} already exists; not overwriting")
         path.parent.mkdir(parents=True, exist_ok=True)
-        save(path, {"version": 1, "name": a.name, "respondent": {"kind": a.kind, "name": a.respondent},
+        save(path, {"version": 1, "name": a.name, "respondent": {"kind": a.kind, "name": a.respondent}, "owner": a.owner.strip(),
                     "answers": {}, "goals": [], "feedback": [], "confirmed": None})
         print(f"made {path}")
         return
@@ -79,6 +83,8 @@ def main():
     if a.cmd == "answer":
         if a.basis == "observed" and not a.source:
             sys.exit("observed answers need --source (the file you saw it in)")
+        if a.basis == "stated" and not a.source:
+            sys.exit("stated answers need --source (where the owner said it, such as chat)")
         if not a.value.strip():
             sys.exit("empty answer; leave the gap instead")
         b["answers"][a.id] = {"value": a.value.strip(), "basis": a.basis, "source": a.source}
@@ -87,9 +93,9 @@ def main():
         if old is None:
             if not a.done:
                 sys.exit("a new goal needs --done (how you will know it is finished)")
-            b["goals"].append({"want": a.want, "done_when": a.done, "priority": a.priority, "status": a.status or "open", "note": a.note})
+            b["goals"].append({"want": a.want, "done_when": a.done, "priority": a.priority or 3, "status": a.status or "open", "note": a.note})
         else:
-            old.update({k: v for k, v in (("done_when", a.done), ("status", a.status), ("note", a.note)) if v})
+            old.update({k: v for k, v in (("done_when", a.done), ("priority", a.priority), ("status", a.status), ("note", a.note)) if v})
     elif a.cmd == "feedback":
         b["feedback"].append({"from": a.sender, "to": a.to, "note": a.note})
     elif a.cmd == "next":
@@ -108,8 +114,10 @@ def main():
     elif a.cmd == "confirm":
         if a.words.strip().lower().rstrip(".!").split(",")[0].split(" ")[0] != "yes":
             sys.exit("only an explicit yes counts")
-        if b["respondent"]["kind"] == "agent" and a.by.strip().lower() == b["respondent"]["name"].strip().lower():
-            sys.exit("an agent cannot confirm on the owner's behalf")
+        if re.search(r"\b(but|no|not|except|unless|maybe|guess\w*)\b", a.words, re.I):
+            sys.exit("that yes has a condition on it; settle it, then ask again")
+        if b.get("owner") and a.by.strip().lower() != b["owner"].lower():
+            sys.exit(f"only the owner ({b['owner']}) can confirm")
         missing = [q for q, needed, _ in QUESTIONS if needed and b["answers"].get(q, {}).get("basis") in (None, "guess")]
         if missing:
             sys.exit("cannot confirm; still missing or guessed: " + ", ".join(missing))

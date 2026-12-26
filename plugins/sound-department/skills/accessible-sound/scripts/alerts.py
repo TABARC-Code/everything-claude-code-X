@@ -37,7 +37,7 @@ def vibration(rhythm):
 
 def make(outdir, profile, force=False):
     p, outdir = PROFILES[profile], pathlib.Path(outdir)
-    sheet, patterns = outdir / "cues.csv", outdir / "vibration.json"
+    sheet, patterns = outdir / f"cues_{profile}.csv", outdir / f"vibration_{profile}.json"
     if not force and (sheet.exists() or patterns.exists()):
         raise ValueError("output exists; use --force to replace it")
     outdir.mkdir(parents=True, exist_ok=True)
@@ -71,7 +71,7 @@ def main():
         rows = make(a.outdir, a.profile, a.force)
     except (OSError, ValueError) as err:
         sys.exit(f"cannot write alerts: {err}")
-    print(f"made {len(rows)} alerts, vibration.json and cues.csv in {a.outdir}. Test them with the person.")
+    print(f"made {len(rows)} alerts, vibration_{a.profile}.json and cues_{a.profile}.csv in {a.outdir}. Test them with the person.")
 
 if __name__ == "__main__":
     main()
