@@ -85,7 +85,7 @@ These hooks ship with the plugin, so installing it is all you need. Installing b
 3. **Check**: approve it, then use it and see if it helps
 
 **Takes from:** `verification-loop`, `strategic-compact`
-**Gives to:** `coding-standards`
+**Gives to:** `coding-standards`, `barnaby`
 
 It runs both ways. If a later skill finds a problem, take it back to the one that should have caught it.
 
