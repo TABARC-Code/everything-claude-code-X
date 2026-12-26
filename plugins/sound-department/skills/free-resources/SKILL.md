@@ -35,8 +35,8 @@ Add rows with the next ID in their group. Set `Checked` to a date only if you re
 2. **Do**: pick rows, state licence, credit, and how well it was checked
 3. **Check**: open the licence page before it goes in
 
-**Takes from:** `barnaby`
-**Gives to:** `game-audio-maestro`
+**Takes from:** `sound-scout`
+**Gives to:** `sound-scout`
 
 It runs both ways. If an asset turns out to carry other terms, bring it back and fix the row.
 

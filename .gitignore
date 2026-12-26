@@ -26,3 +26,7 @@ personal/
 private/
 
 # Session templates (not committed)
+
+# Built skill bundles and Python caches
+dist/
+__pycache__/

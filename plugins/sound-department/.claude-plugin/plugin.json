@@ -1,0 +1,9 @@
+{
+  "name": "sound-department",
+  "version": "1.0.0",
+  "description": "A game and app sound department: interview, research, composing, and accessible alerts.",
+  "author": {
+    "name": "TABARC-Code"
+  },
+  "license": "MIT"
+}

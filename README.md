@@ -29,7 +29,11 @@ One warning, and I mean it: the edit checks run the project's own tools. Don't s
 
 ## Skills
 
-Thirteen of them, each with a short think, do, check sequence. They link both ways, so a fault found late goes back to whoever should have caught it.
+Eleven of them, each with a short think, do, check sequence. They link both ways, so a fault found late goes back to whoever should have caught it.
+
+## Sound department
+
+A second plugin in `plugins/sound-department`: it interviews you (or your agent), researches, composes, and makes accessible alerts. It has its own README.
 
 ## Rules
 

@@ -15,6 +15,15 @@
         "name": "TABARC-Code"
       },
       "license": "MIT"
+    },
+    {
+      "name": "sound-department",
+      "source": "./plugins/sound-department",
+      "description": "A game and app sound department: interview, research, composing, and accessible alerts.",
+      "author": {
+        "name": "TABARC-Code"
+      },
+      "license": "MIT"
     }
   ]
 }

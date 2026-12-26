@@ -2,7 +2,7 @@
 name: game-audio-maestro
 description: Use when working on any game or interactive project that needs sound effects, music, tunes, ambience, voices, vocalisations, UI sounds, adaptive audio, audio implementation or an audio plan, or when someone asks what would make a game project better.
 metadata:
-  version: '1.1.1'
+  version: '1.2.0'
   author: TABARC-Code
   author_url: https://github.com/TABARC-Code/
   dewey_decimal_code: '794.8'
@@ -51,7 +51,9 @@ Think through each stage in order. A later stage may send you back to an earlier
 Look at whatever exists: design notes, code, asset folders, builds. Never ask what the files already answer.
 
 ### 2. Interview
-Follow `references/interview.md`. Do not advise until the user has said an explicit yes to the restated intent. Skip the interview for small, clear jobs, and say so.
+Use `sound-interview`. It fills `sound/brief.json` in the project, which everyone in the department reads and writes. Do not advise until the owner has said an explicit yes to the restated intent. Skip the interview for small, clear jobs, and say so.
+
+Work the open goals in the brief one at a time: pick the highest priority, say why, do it, run its done test, then record the result.
 
 ### 3. Map
 Build the **audio map**: every game state (boot, menu, explore, tension, combat, low health, pause, win, loss, and whatever this game really has) against every layer (music, ambience, effects, voice, UI, silence). For each cell say what plays, what triggers it, what it tells the player and what it ducks. Read `references/disciplines.md` for the craft, `references/recipes.md` for how to build a sound or tune, and `references/templates.md` for the layout.
@@ -62,10 +64,10 @@ Make the call yourself when it is cheap to reverse (file naming, variation count
 Sort every proposal: **Essential**, **Worthwhile**, **Ambitious**. Give effort (low, medium, high) and what you are unsure of.
 
 ### 5. Conduct
-Pick the players from `references/orchestra.md`. Send each a brief (intent, constraints, the slice of the audio map, the done test). Each returns: what it did, what it could not do, and anything that changes the design. A change reopens the map or interview; record it. If a skill is not installed, do the job yourself and say which specialist was missing.
+Your own players are `composer` (writes and renders music and effects), `accessible-sound` (alerts and ringtones for real people with real needs), and `sound-scout` (finds facts and assets). Send findings and problems both ways through the brief's `feedback` list. For outside help, pick from `references/orchestra.md`. Send each a brief (intent, constraints, the slice of the audio map, the done test). Each returns: what it did, what it could not do, and anything that changes the design. A change reopens the map or interview; record it. If a skill is not installed, do the job yourself and say which specialist was missing.
 
 ### 6. Deliver
-As needed: audio map, cue sheet, asset list, voice script, composer brief, implementation plan, code. Use the layouts in `references/templates.md`. For code, start from `references/implementation.md`. For free assets, `references/free-sources.md`.
+As needed: audio map, cue sheet, asset list, voice script, composer brief, implementation plan, code. Use the layouts in `references/templates.md`. For code, start from `references/implementation.md`. For free assets, ask `sound-scout`.
 
 ### 7. Check
 - Every important event has a sound, and no essential information is carried by sound alone.
@@ -84,8 +86,8 @@ This skill is meant to keep improving through positive and negative feedback loo
 2. **Do**: interview, map, decide, conduct, deliver
 3. **Check**: stage 7, then the listening test
 
-**Takes from:** `barnaby`, `free-resources`
-**Gives to:** `tdd-workflow`
+**Takes from:** `sound-interview`, `sound-scout`, `composer`, `accessible-sound`
+**Gives to:** `sound-interview`, `sound-scout`, `composer`, `accessible-sound`
 
 It runs both ways. If the build shows the audio map or the intent was wrong, take it back to where it was decided. The wider orchestra is in `references/orchestra.md`.
 

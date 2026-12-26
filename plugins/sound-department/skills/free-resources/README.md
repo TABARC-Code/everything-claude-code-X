@@ -8,4 +8,4 @@ So there's a tracker. `resources.csv` has sounds, graphics, books, engines, tabl
 
 That last column matters. Some rows are dated, some are "partly checked", a couple are "not checked". Don't pretend otherwise, and do read the real licence before you ship.
 
-It takes questions from `barnaby` and hands sound sources to `game-audio-maestro`. When a row's wrong, fix the row.
+It takes search jobs from `sound-scout` and hands rows back. When a row's wrong, fix the row.

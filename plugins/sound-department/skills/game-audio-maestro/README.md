@@ -44,7 +44,7 @@ Keep a cue sheet and check it:
 ## Layout
 
 - `SKILL.md`: character and working loop
-- `references/interview.md`: the questions
+- the questions now live in the `sound-interview` skill
 - `references/disciplines.md`: the craft
 - `references/orchestra.md`: which skills it calls and why
 - `references/lessons.md`: what it's learnt to do and stop doing
