@@ -48,7 +48,7 @@ These hooks ship with the plugin, so installing it is all you need. Installing b
 ## Configuration
 
 Environment variables:
-- `COMPACT_THRESHOLD` - Tool calls before first suggestion (default: 50)
+- `COMPACT_THRESHOLD` - Edits before the first suggestion (default: 50)
 
 ## Best Practices
 

@@ -60,6 +60,15 @@ never('clickhouse-io', /min\(toDate\(timestamp\)\) AS signup_date/, 'retention f
 never('clickhouse-io', /GROUP BY session_id;\n```\n\n### Cohort/, 'funnel counts sessions, not rows per session');
 never('clickhouse-io', /high cardinality first/, 'ordering key goes low cardinality first');
 always('verification-loop', /set -o pipefail/, 'a failed build is not hidden by tail');
+never('backend-patterns', /SELECT \* FROM jsonb_populate_record/, 'inserts name their columns, so defaults survive');
+always('backend-patterns', /algorithms: \['HS256'\]/, 'jwt algorithm is pinned');
+always('backend-patterns', /findByIds\(ids: string\[\]\)/, 'repository declares the method the service calls');
+always('frontend-patterns', /latestRef/, 'a slow old response cannot overwrite a newer one');
+never('frontend-patterns', /<p>\{this\.state\.error\?\.message\}/, 'error boundary does not show internals');
+never('coding-standards', /const body = await request\.json\(\)\n\n  try/, 'bad JSON is caught');
+never('clickhouse-io', /ORDER BY \(user_id, event_id, timestamp\)/, 'duplicates actually collapse');
+never('verification-loop', /grep -rln "sk-"/, 'secret search does not match every "task-"');
+always('continuous-learning', /learned-<name>\/SKILL\.md/, 'learned skills go where they are loaded');
 
 let failed = 0;
 for (const t of tests) {

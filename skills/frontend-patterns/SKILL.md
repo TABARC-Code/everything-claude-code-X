@@ -101,14 +101,23 @@ export function DataLoader<T>({ url, children }: DataLoaderProps<T>) {
   const [error, setError] = useState<Error | null>(null)
 
   useEffect(() => {
-    fetch(url)
+    const request = new AbortController()
+    setLoading(true)
+    setError(null)
+
+    fetch(url, { signal: request.signal })
       .then(res => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         return res.json()
       })
-      .then(setData)
-      .catch(setError)
-      .finally(() => setLoading(false))
+      .then(json => { setData(json); setLoading(false) })
+      .catch(err => {
+        if (request.signal.aborted) return   // a newer url took over
+        setError(err)
+        setLoading(false)
+      })
+
+    return () => request.abort()
   }, [url])
 
   return <>{children(data, loading, error)}</>
@@ -171,20 +180,26 @@ export function useQuery<T>(
     optionsRef.current = options
   })
 
+  // Which request is the newest. Older ones may finish later; ignore them.
+  const latestRef = useRef(0)
+
   const refetch = useCallback(async () => {
+    const mine = ++latestRef.current
     setLoading(true)
     setError(null)
 
     try {
       const result = await fetcherRef.current()
+      if (mine !== latestRef.current) return
       setData(result)
       optionsRef.current?.onSuccess?.(result)
     } catch (err) {
+      if (mine !== latestRef.current) return
       const error = err as Error
       setError(error)
       optionsRef.current?.onError?.(error)
     } finally {
-      setLoading(false)
+      if (mine === latestRef.current) setLoading(false)
     }
   }, [])
 
@@ -200,7 +215,10 @@ export function useQuery<T>(
 // Usage
 const { data: markets, loading, error, refetch } = useQuery(
   'markets',
-  () => fetch('/api/markets').then(r => r.json()),
+  () => fetch('/api/markets').then(r => {
+    if (!r.ok) throw new Error(`HTTP ${r.status}`)
+    return r.json()
+  }),
   {
     onSuccess: data => console.log('Fetched', data.length, 'markets'),
     onError: err => console.error('Failed:', err)
@@ -447,12 +465,16 @@ export function CreateMarketForm() {
 
   return (
     <form onSubmit={handleSubmit}>
+      {/* A placeholder is not a label */}
+      <label htmlFor="market-name">Market name</label>
       <input
+        id="market-name"
         value={formData.name}
         onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
-        placeholder="Market name"
+        aria-invalid={Boolean(errors.name)}
+        aria-describedby={errors.name ? 'market-name-error' : undefined}
       />
-      {errors.name && <span className="error">{errors.name}</span>}
+      {errors.name && <span id="market-name-error" className="error">{errors.name}</span>}
 
       {/* Other fields */}
 
@@ -492,7 +514,7 @@ export class ErrorBoundary extends React.Component<
       return (
         <div className="error-fallback">
           <h2>Something went wrong</h2>
-          <p>{this.state.error?.message}</p>
+          {/* The details go to your logs, not to the visitor */}
           <button onClick={() => this.setState({ hasError: false })}>
             Try again
           </button>
@@ -609,35 +631,25 @@ export function Dropdown({ options, onSelect }: DropdownProps) {
 
 ### Focus Management
 
+Use the native dialog. `showModal()` keeps focus inside, closes on Escape, makes the rest of the page inert and hands focus back afterwards. Hand-rolled versions usually forget at least one of those.
+
 ```typescript
-export function Modal({ isOpen, onClose, children }: ModalProps) {
-  const modalRef = useRef<HTMLDivElement>(null)
-  const previousFocusRef = useRef<HTMLElement | null>(null)
+export function Modal({ isOpen, onClose, title, children }: ModalProps) {
+  const ref = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
-    if (isOpen) {
-      // Save currently focused element
-      previousFocusRef.current = document.activeElement as HTMLElement
-
-      // Focus modal
-      modalRef.current?.focus()
-    } else {
-      // Restore focus when closing
-      previousFocusRef.current?.focus()
-    }
+    const dialog = ref.current
+    if (isOpen && !dialog?.open) dialog?.showModal()
+    if (!isOpen && dialog?.open) dialog.close()
   }, [isOpen])
 
-  return isOpen ? (
-    <div
-      ref={modalRef}
-      role="dialog"
-      aria-modal="true"
-      tabIndex={-1}
-      onKeyDown={e => e.key === 'Escape' && onClose()}
-    >
+  return (
+    <dialog ref={ref} onClose={onClose} aria-labelledby="modal-title">
+      <h2 id="modal-title">{title}</h2>
       {children}
-    </div>
-  ) : null
+      <button onClick={onClose}>Close</button>
+    </dialog>
+  )
 }
 ```
 

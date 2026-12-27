@@ -19,7 +19,7 @@ const testFiles = [
 ];
 
 console.log('╔══════════════════════════════════════════════════════════╗');
-console.log('║                  TABARC Workbench - Tests            ║');
+console.log('║                  TABARC Workbench - Tests                    ║');
 console.log('╚══════════════════════════════════════════════════════════╝');
 console.log();
 
@@ -61,7 +61,8 @@ for (const testFile of testFiles) {
     const failedMatch = output.match(/Failed:\s*(\d+)/);
 
     if (passedMatch) totalPassed += parseInt(passedMatch[1], 10);
-    if (failedMatch) totalFailed += parseInt(failedMatch[1], 10);
+    // A file that crashed before reporting still counts as a failure.
+    totalFailed += Math.max(failedMatch ? parseInt(failedMatch[1], 10) : 0, 1);
   }
 }
 

@@ -2,7 +2,24 @@
 
 TABARC-Code
 
-## Hooks
+## Second pass (1.1.0)
+
+- `/learn` saved skills where nothing reads them. It now writes a folder per skill. Old files in `~/.claude/skills/learned/` need moving.
+- `/checkpoint` stashed your work away. Now it snapshots without touching it.
+- Our own write hook blocked the reports our own commands write.
+- `/test-coverage` dropped `--coverage`. Two commands pointed at `/build-and-fix`, which doesn't exist.
+- `/setup-pm` only worked from inside this repo.
+- Security reviewer's secret search matched nothing, and two tool names pulled unrelated npm packages.
+- Status line errored whenever there was nothing to count.
+- A crashing test file counted as a pass.
+- `bun.lock`, `yarn run dev`, `bun dev`, `.mjs` and `.cjs` were missed.
+- Skill examples: stale responses, swallowed errors, unsafe inserts, duplicates that never collapsed, internals shown to visitors.
+- Someone else's trading platform removed from most agents and commands.
+- New: `/debug`, two skills, CI.
+
+## First pass
+
+### Hooks
 
 - Most never fired. Matchers fixed.
 - "Blocked" now actually blocks.
@@ -15,7 +32,7 @@ TABARC-Code
 - `/learn` nudge turns up.
 - Old shell scripts gone.
 
-## Skills
+### Skills
 
 - Data hook no longer fetches for ever.
 - Database transaction works, and errors aren't swallowed.
@@ -29,7 +46,7 @@ TABARC-Code
 - A failed build can't hide behind `tail`.
 - Each skill says when to use it and how it links to the others.
 
-## Config and commands
+### Config and commands
 
 - GitHub and Railway servers moved off deprecated packages.
 - Context7 pointed at a package that didn't exist. Fixed.
@@ -38,7 +55,7 @@ TABARC-Code
 - Removed a Playwright setting that doesn't exist.
 - Code blocks labelled for what they are.
 
-## Other
+### Other
 
 - `/orchestrate bugfix` uses the planner.
 - Dropped the company setup guide, example app, old plugin list and sample session logs.

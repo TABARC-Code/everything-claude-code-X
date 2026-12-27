@@ -1,9 +1,14 @@
 ---
 description: Configure your preferred package manager (npm/pnpm/yarn/bun)
 disable-model-invocation: true
+argument-hint: "[npm|pnpm|yarn|bun]"
 ---
 
 # Package Manager Setup
+
+Requested: $ARGUMENTS
+
+If a manager is named, set it for this project. Otherwise detect and report.
 
 Configure your preferred package manager for this project or globally.
 
@@ -11,16 +16,16 @@ Configure your preferred package manager for this project or globally.
 
 ```bash
 # Detect current package manager
-node scripts/setup-package-manager.js --detect
+node "${CLAUDE_PLUGIN_ROOT}/scripts/setup-package-manager.js" --detect
 
 # Set global preference
-node scripts/setup-package-manager.js --global pnpm
+node "${CLAUDE_PLUGIN_ROOT}/scripts/setup-package-manager.js" --global pnpm
 
 # Set project preference
-node scripts/setup-package-manager.js --project bun
+node "${CLAUDE_PLUGIN_ROOT}/scripts/setup-package-manager.js" --project bun
 
 # List available package managers
-node scripts/setup-package-manager.js --list
+node "${CLAUDE_PLUGIN_ROOT}/scripts/setup-package-manager.js" --list
 ```
 
 ## Detection Priority
@@ -30,7 +35,7 @@ When determining which package manager to use, the following order is checked:
 1. **Environment variable**: `CLAUDE_PACKAGE_MANAGER`
 2. **Project config**: `.claude/package-manager.json`
 3. **package.json**: `packageManager` field
-4. **Lock file**: Presence of package-lock.json, yarn.lock, pnpm-lock.yaml, or bun.lockb
+4. **Lock file**: Presence of package-lock.json, yarn.lock, pnpm-lock.yaml, bun.lockb or bun.lock
 5. **Global config**: `~/.claude/package-manager.json`
 6. **Fallback**: First available package manager (pnpm > bun > yarn > npm)
 
@@ -76,5 +81,5 @@ export CLAUDE_PACKAGE_MANAGER=pnpm
 To see current package manager detection results, run:
 
 ```bash
-node scripts/setup-package-manager.js --detect
+node "${CLAUDE_PLUGIN_ROOT}/scripts/setup-package-manager.js" --detect
 ```

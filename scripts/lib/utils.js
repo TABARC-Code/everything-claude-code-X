@@ -42,6 +42,19 @@ function getLearnedSkillsDir() {
 }
 
 /**
+ * Skills written by /learn. Claude Code only loads ~/.claude/skills/<name>/SKILL.md,
+ * so they sit side by side there with a "learned-" prefix.
+ */
+function findLearnedSkills() {
+  const root = path.join(getClaudeDir(), 'skills');
+  try {
+    return fs.readdirSync(root).filter(n => n.startsWith('learned-') && fs.existsSync(path.join(root, n, 'SKILL.md')));
+  } catch {
+    return [];
+  }
+}
+
+/**
  * Get the temp directory (cross-platform)
  */
 function getTempDir() {
@@ -338,6 +351,7 @@ module.exports = {
   getClaudeDir,
   getSessionsDir,
   getLearnedSkillsDir,
+  findLearnedSkills,
   getTempDir,
   ensureDir,
 

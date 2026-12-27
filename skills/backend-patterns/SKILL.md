@@ -31,6 +31,7 @@ GET /api/markets?status=active&sort=volume&limit=20&offset=0
 interface MarketRepository {
   findAll(filters?: MarketFilters): Promise<Market[]>
   findById(id: string): Promise<Market | null>
+  findByIds(ids: string[]): Promise<Market[]>
   create(data: CreateMarketDto): Promise<Market>
   update(id: string, data: UpdateMarketDto): Promise<Market>
   delete(id: string): Promise<void>
@@ -184,8 +185,13 @@ RETURNS void
 LANGUAGE plpgsql
 AS $$
 BEGIN
-  INSERT INTO markets SELECT * FROM jsonb_populate_record(NULL::markets, market_data);
-  INSERT INTO positions SELECT * FROM jsonb_populate_record(NULL::positions, position_data);
+  -- Name the columns. Anything not named keeps its default, and a caller
+  -- can't slip in an id, an owner or a status you didn't offer.
+  INSERT INTO markets (name, description, creator_id)
+  VALUES (market_data->>'name', market_data->>'description', auth.uid());
+
+  INSERT INTO positions (user_id, side, amount)
+  VALUES (auth.uid(), position_data->>'side', (position_data->>'amount')::numeric);
 END;
 $$;
 ```
@@ -330,6 +336,35 @@ async function fetchWithRetry<T>(
 const data = await fetchWithRetry(() => fetchFromAPI())
 ```
 
+Only retry what is safe to repeat. A retried payment with no idempotency key is two payments.
+
+## Idempotency
+
+The client sends a key with anything that must happen once. A unique constraint does the deciding, inside the same transaction as the work.
+
+```sql
+CREATE TABLE idempotency_keys (
+  key text NOT NULL,
+  user_id uuid NOT NULL,
+  response jsonb,
+  PRIMARY KEY (user_id, key)
+);
+-- INSERT ... ON CONFLICT DO NOTHING
+-- no row inserted means you've seen it: return the stored response
+```
+
+## Cursor Pagination
+
+`OFFSET` slows down as it grows and skips rows when data changes. Page on a unique, indexed order instead.
+
+```sql
+SELECT id, name, created_at
+FROM markets
+WHERE (created_at, id) < ($1, $2)   -- the last row of the previous page
+ORDER BY created_at DESC, id DESC
+LIMIT 20;
+```
+
 ## Authentication & Authorization
 
 ### JWT Token Validation
@@ -345,7 +380,9 @@ interface JWTPayload {
 
 export function verifyToken(token: string): JWTPayload {
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET!) as JWTPayload
+    const payload = jwt.verify(token, process.env.JWT_SECRET!, {
+      algorithms: ['HS256']   // never let the token choose
+    }) as JWTPayload
     return payload
   } catch (error) {
     throw new ApiError(401, 'Invalid token')
@@ -422,6 +459,8 @@ export const DELETE = requirePermission('delete')(deleteMarket)
 
 ### Simple In-Memory Rate Limiter
 
+For one process only. It resets on restart, isn't shared between instances and never forgets a key, so use Redis or your gateway in production. Trust `x-forwarded-for` only when your own proxy sets it; anyone can send that header.
+
 ```typescript
 class RateLimiter {
   private requests = new Map<string, number[]>()
@@ -469,6 +508,8 @@ export async function GET(request: Request) {
 ## Background Jobs & Queues
 
 ### Simple Queue Pattern
+
+Jobs live in memory, so a restart or a serverless function ending loses them. If a job matters, use a durable queue and make the job safe to run twice.
 
 ```typescript
 class JobQueue<T> {

@@ -1,19 +1,18 @@
 {
   "statusLine": {
     "type": "command",
-    "command": "input=$(cat); user=$(whoami); cwd=$(echo \"$input\" | jq -r '.workspace.current_dir' | sed \"s|$HOME|~|g\"); model=$(echo \"$input\" | jq -r '.model.display_name'); time=$(date +%H:%M); remaining=$(echo \"$input\" | jq -r '.context_window.remaining_percentage // empty'); transcript=$(echo \"$input\" | jq -r '.transcript_path'); todo_count=$([ -f \"$transcript\" ] && grep -c '\"type\":\"todo\"' \"$transcript\" 2>/dev/null || echo 0); cd \"$(echo \"$input\" | jq -r '.workspace.current_dir')\" 2>/dev/null; branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo ''); status=''; [ -n \"$branch\" ] && { [ -n \"$(git status --porcelain 2>/dev/null)\" ] && status='*'; }; B='\\033[38;2;30;102;245m'; G='\\033[38;2;64;160;43m'; Y='\\033[38;2;223;142;29m'; M='\\033[38;2;136;57;239m'; C='\\033[38;2;23;146;153m'; R='\\033[0m'; T='\\033[38;2;76;79;105m'; printf \"${C}${user}${R}:${B}${cwd}${R}\"; [ -n \"$branch\" ] && printf \" ${G}${branch}${Y}${status}${R}\"; [ -n \"$remaining\" ] && printf \" ${M}ctx:${remaining}%%${R}\"; printf \" ${T}${model}${R} ${Y}${time}${R}\"; [ \"$todo_count\" -gt 0 ] && printf \" ${C}todos:${todo_count}${R}\"; echo",
-    "description": "Custom status line showing: user:path branch* ctx:% model time todos:N"
+    "command": "input=$(cat); j() { printf '%s' \"$input\" | jq -r \"$1\"; }; dir=$(j '.workspace.current_dir'); model=$(j '.model.display_name'); remaining=$(j '.context_window.remaining_percentage // empty'); cd \"$dir\" 2>/dev/null; branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null); dirty=''; [ -n \"$branch\" ] && [ -n \"$(git status --porcelain 2>/dev/null)\" ] && dirty='*'; case \"$dir\" in \"$HOME\"*) dir=\"~${dir#\"$HOME\"}\";; esac; B='\\033[38;2;30;102;245m'; G='\\033[38;2;64;160;43m'; Y='\\033[38;2;223;142;29m'; M='\\033[38;2;136;57;239m'; C='\\033[38;2;23;146;153m'; R='\\033[0m'; printf '%b%s%b:%b%s%b' \"$C\" \"$(whoami)\" \"$R\" \"$B\" \"$dir\" \"$R\"; [ -n \"$branch\" ] && printf ' %b%s%b%s%b' \"$G\" \"$branch\" \"$Y\" \"$dirty\" \"$R\"; [ -n \"$remaining\" ] && printf ' %bctx:%s%%%b' \"$M\" \"$remaining\" \"$R\"; printf ' %s %b%s%b\\n' \"$model\" \"$Y\" \"$(date +%H:%M)\" \"$R\"",
+    "description": "user:path branch* ctx:% model time"
   },
   "_comments": {
     "colors": {
-      "B": "Blue - directory path",
-      "G": "Green - git branch",
-      "Y": "Yellow - dirty status, time",
-      "M": "Magenta - context remaining",
-      "C": "Cyan - username, todos",
-      "T": "Gray - model name"
+      "B": "Blue - path",
+      "G": "Green - branch",
+      "Y": "Yellow - dirty, time",
+      "M": "Magenta - context left",
+      "C": "Cyan - user"
     },
-    "output_example": "affoon:~/projects/myapp main* ctx:73% 14:30 todos:3",
-    "usage": "Copy the statusLine object to your ~/.claude/settings.json"
+    "output_example": "you:~/projects/myapp main* ctx:73% Model 14:30",
+    "usage": "Copy the statusLine object to your ~/.claude/settings.json. Needs jq."
   }
 }

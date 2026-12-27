@@ -53,7 +53,7 @@ function tsconfigs(main) {
 
 main(input => {
   const given = input.tool_input?.file_path;
-  if (!given || !/\.(ts|tsx|js|jsx)$/.test(given) || !fs.existsSync(given)) return null;
+  if (!given || !/\.[cm]?[jt]sx?$/.test(given) || !fs.existsSync(given)) return null;
   const file = path.resolve(given);
   const dir = path.dirname(file);
   const notes = [];
@@ -64,7 +64,7 @@ main(input => {
     if (failed) notes.push('Prettier failed:', ...failed.split('\n').slice(0, 5));
   }
 
-  const config = /\.tsx?$/.test(file) && findUp(dir, 'tsconfig.json');
+  const config = /\.[cm]?tsx?$/.test(file) && findUp(dir, 'tsconfig.json');
   const tsc = config && localTool(config.dir, 'typescript', 'tsc');
   if (tsc) {
     // tsc prints paths relative to where it runs, always with forward slashes.

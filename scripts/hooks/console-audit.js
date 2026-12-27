@@ -12,7 +12,7 @@ main(input => {
   const files = [...list('diff', '--name-only', 'HEAD'), ...list('ls-files', '--others', '--exclude-standard')];
   const dirty = [...new Set(files)].filter(f => {
     const full = path.join(top, f);
-    return /\.(ts|tsx|js|jsx)$/.test(f) && fs.existsSync(full) && fs.readFileSync(full, 'utf8').includes('console.log');
+    return /\.[cm]?[jt]sx?$/.test(f) && fs.existsSync(full) && fs.readFileSync(full, 'utf8').includes('console.log');
   });
 
   // Say it once. Say it again only when the list changes.

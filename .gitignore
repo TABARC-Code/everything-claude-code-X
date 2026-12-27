@@ -25,4 +25,7 @@ node_modules/
 personal/
 private/
 
-# Session templates (not committed)
+
+# Chat exports and reports stay on this machine
+.claude/chat-exports/
+.reports/

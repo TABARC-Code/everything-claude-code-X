@@ -1,46 +1,20 @@
-# Hooks System
+# Hooks
 
-## Hook Types
+What this plugin's hooks actually do, so you know what to expect.
 
-- **PreToolUse**: Before tool execution (validation, parameter modification)
-- **PostToolUse**: After tool execution (auto-format, checks)
-- **Stop**: When session ends (final verification)
+| When | What | Blocks? |
+|------|------|---------|
+| before Bash | dev server outside tmux; reminders for long commands and pushes | dev server only |
+| before Write | stray new `.md` or `.txt` files | yes |
+| before Edit or Write | suggests `/compact` now and then | no |
+| after Bash | hands back the link from `gh pr create` | no |
+| after Edit or Write | project's Prettier and tsc, `console.log` check | no |
+| session start | last note for this project | no |
+| stop | saves the note, `console.log` audit, one `/learn` nudge | no |
+| before compaction | records that it happened | no |
 
-## Current Hooks (in ~/.claude/settings.json)
+A blocked action is a message, not a puzzle. Don't work round it; do what it says or ask the user.
 
-### PreToolUse
-- **tmux reminder**: Suggests tmux for long-running commands (npm, pnpm, yarn, cargo, etc.)
-- **git push review**: Opens Zed for review before push
-- **doc blocker**: Blocks creation of unnecessary .md/.txt files
+## Permissions
 
-### PostToolUse
-- **PR creation**: Logs PR URL and GitHub Actions status
-- **Prettier**: Auto-formats JS/TS files after edit
-- **TypeScript check**: Runs tsc after editing .ts/.tsx files
-- **console.log warning**: Warns about console.log in edited files
-
-### Stop
-- **console.log audit**: Checks all modified files for console.log before session ends
-
-## Auto-Accept Permissions
-
-Use with caution:
-- Enable for trusted, well-defined plans
-- Disable for exploratory work
-- Never use dangerously-skip-permissions flag
-- Configure `allowedTools` in `~/.claude.json` instead
-
-## TodoWrite Best Practices
-
-Use TodoWrite tool to:
-- Track progress on multi-step tasks
-- Verify understanding of instructions
-- Enable real-time steering
-- Show granular implementation steps
-
-Todo list reveals:
-- Out of order steps
-- Missing items
-- Extra unnecessary items
-- Wrong granularity
-- Misinterpreted requirements
+Allow specific tools you trust in settings. Never run with `--dangerously-skip-permissions` outside a throwaway sandbox.

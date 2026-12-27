@@ -94,7 +94,7 @@ async function fetchData(url: string) {
     return await response.json()
   } catch (error) {
     console.error('Fetch failed:', error)
-    throw new Error('Failed to fetch data')
+    throw new Error('Failed to fetch data', { cause: error })
   }
 }
 
@@ -284,12 +284,13 @@ const CreateMarketSchema = z.object({
 })
 
 export async function POST(request: Request) {
-  const body = await request.json()
-
   try {
-    const validated = CreateMarketSchema.parse(body)
+    const validated = CreateMarketSchema.parse(await request.json())
     // Proceed with validated data
   } catch (error) {
+    if (error instanceof SyntaxError) {
+      return NextResponse.json({ success: false, error: 'Body is not JSON' }, { status: 400 })
+    }
     if (error instanceof z.ZodError) {
       return NextResponse.json({
         success: false,
@@ -297,6 +298,7 @@ export async function POST(request: Request) {
         details: error.issues
       }, { status: 400 })
     }
+    throw error   // never swallow what you didn't expect
   }
 }
 ```

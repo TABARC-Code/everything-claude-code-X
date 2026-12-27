@@ -1,176 +1,40 @@
 ---
-description: Run a chain of helpers over one task
+description: Run a chain of agents over one task
+argument-hint: "feature|bugfix|refactor|security|custom <task>"
 ---
 
-# Orchestrate Command
+# Orchestrate
 
-Sequential agent workflow for complex tasks.
+Request: $ARGUMENTS
 
-## Usage
+| Workflow | Chain |
+|----------|-------|
+| `feature` | planner, tdd-guide, code-reviewer, security-reviewer |
+| `bugfix` | planner, tdd-guide, code-reviewer |
+| `refactor` | architect, tdd-guide, code-reviewer |
+| `security` | security-reviewer, architect, code-reviewer |
+| `custom "a,b,c"` | the agents you list, in order |
 
-`/orchestrate [workflow-type] [task-description]`
+The agents come from this plugin, so their full names carry its prefix.
 
-## Workflow Types
+## Rules of the chain
 
-### feature
-Full feature implementation workflow:
-```
-planner -> tdd-guide -> code-reviewer -> security-reviewer
-```
+1. After **planner** or **architect**, stop and get the user's yes before any code is written.
+2. Give each agent the task, the previous handoff and the files that matter. It starts cold.
+3. **It runs both ways.** If a later agent finds a flaw in the plan or the code, send it back to the agent that owns it, then carry on. Two round trips at most, then ask the user.
+4. Only reviewers that don't edit files may run side by side.
 
-### bugfix
-Bug investigation and fix workflow:
-```
-planner -> tdd-guide -> code-reviewer
-```
-
-### refactor
-Safe refactoring workflow:
-```
-architect -> code-reviewer -> tdd-guide
-```
-
-### security
-Security-focused review:
-```
-security-reviewer -> code-reviewer -> architect
-```
-
-## Execution Pattern
-
-For each agent in the workflow:
-
-1. **Invoke agent** with context from previous agent
-2. **Collect output** as structured handoff document
-3. **Pass to next agent** in chain
-4. **Aggregate results** into final report
-
-## Handoff Document Format
-
-Between agents, create handoff document:
+## Handoff
 
 ```markdown
-## HANDOFF: [previous-agent] -> [next-agent]
-
-### Context
-[Summary of what was done]
-
-### Findings
-[Key discoveries or decisions]
-
-### Files Modified
-[List of files touched]
-
-### Open Questions
-[Unresolved items for next agent]
-
-### Recommendations
-[Suggested next steps]
+## HANDOFF: <from> to <to>
+Done:
+Found:
+Files changed:
+Still open:
+Suggested next:
 ```
 
-## Example: Feature Workflow
+## Final report
 
-```
-/orchestrate feature "Add user authentication"
-```
-
-Executes:
-
-1. **Planner Agent**
-   - Analyzes requirements
-   - Creates implementation plan
-   - Identifies dependencies
-   - Output: `HANDOFF: planner -> tdd-guide`
-
-2. **TDD Guide Agent**
-   - Reads planner handoff
-   - Writes tests first
-   - Implements to pass tests
-   - Output: `HANDOFF: tdd-guide -> code-reviewer`
-
-3. **Code Reviewer Agent**
-   - Reviews implementation
-   - Checks for issues
-   - Suggests improvements
-   - Output: `HANDOFF: code-reviewer -> security-reviewer`
-
-4. **Security Reviewer Agent**
-   - Security audit
-   - Vulnerability check
-   - Final approval
-   - Output: Final Report
-
-## Final Report Format
-
-```
-ORCHESTRATION REPORT
-====================
-Workflow: feature
-Task: Add user authentication
-Agents: planner -> tdd-guide -> code-reviewer -> security-reviewer
-
-SUMMARY
--------
-[One paragraph summary]
-
-AGENT OUTPUTS
--------------
-Planner: [summary]
-TDD Guide: [summary]
-Code Reviewer: [summary]
-Security Reviewer: [summary]
-
-FILES CHANGED
--------------
-[List all files modified]
-
-TEST RESULTS
-------------
-[Test pass/fail summary]
-
-SECURITY STATUS
----------------
-[Security findings]
-
-RECOMMENDATION
---------------
-[SHIP / NEEDS WORK / BLOCKED]
-```
-
-## Parallel Execution
-
-For independent checks, run agents in parallel:
-
-```markdown
-### Parallel Phase
-Run simultaneously:
-- code-reviewer (quality)
-- security-reviewer (security)
-- architect (design)
-
-### Merge Results
-Combine outputs into single report
-```
-
-## Arguments
-
-$ARGUMENTS:
-- `feature <description>` - Full feature workflow
-- `bugfix <description>` - Bug fix workflow
-- `refactor <description>` - Refactoring workflow
-- `security <description>` - Security review workflow
-- `custom <agents> <description>` - Custom agent sequence
-
-## Custom Workflow Example
-
-```
-/orchestrate custom "architect,tdd-guide,code-reviewer" "Redesign caching layer"
-```
-
-## Tips
-
-1. **Start with planner** for complex features
-2. **Always include code-reviewer** before merge
-3. **Use security-reviewer** for auth/payment/PII
-4. **Keep handoffs concise** - focus on what next agent needs
-5. **Run verification** between agents if needed
+Task, chain run, what changed, test results with the command used, open findings, and one of **SHIP**, **NEEDS WORK** or **BLOCKED**.

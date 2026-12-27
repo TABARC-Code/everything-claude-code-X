@@ -282,6 +282,84 @@ test('broken input never crashes a hook', () => {
   }
 });
 
+// --- round three ---
+test('our own commands may write their reports', () => {
+  const d = dir();
+  for (const f of ['.reports/dead-code-analysis.md', 'docs/CODEMAPS/frontend.md']) {
+    assert.strictEqual(run('pre-write.js', write(d, f)).code, 0, f);
+  }
+});
+
+test('every spelling of the dev server is caught', () => {
+  for (const c of ['yarn run dev', 'bun dev', 'npm run-script dev']) {
+    assert.strictEqual(run('pre-bash.js', bash(c)).code, 2, c);
+  }
+});
+
+test('module extensions are checked too', () => {
+  for (const name of ['a.mjs', 'b.cjs', 'c.mts', 'd.cts']) {
+    const file = put(path.join(dir(), name), 'console.log(1);\n');
+    assert.ok(context(run('post-edit.js', edit(file))).includes('1: console.log(1);'), name);
+  }
+  const d = gitRepo();
+  put(path.join(d, 'new.mjs'), 'console.log(1);\n');
+  assert.ok((json(run('console-audit.js', { cwd: d })).systemMessage || '').includes('new.mjs'));
+});
+
+test('learned skills are counted where Claude Code loads them, and strays are reported', () => {
+  const home = dir('home');
+  put(path.join(home, '.claude', 'skills', 'learned-thing', 'SKILL.md'), '---\nname: learned-thing\n---\n');
+  put(path.join(home, '.claude', 'skills', 'learned', 'old.md'));
+  const out = run('session-start.js', { cwd: dir() }, { home }).stdout;
+  assert.ok(out.includes('1 learned skill'), out);
+  assert.ok(out.includes('not loaded'), out);
+});
+
+test('month-old notes and state files are cleared out', () => {
+  const home = dir('home');
+  const sessions = path.join(home, '.claude', 'sessions');
+  const old = [put(path.join(sessions, '2000-01-01-x-session.tmp')), put(path.join(sessions, 'state', 'edits-old'))];
+  const fresh = put(path.join(sessions, 'state', 'edits-new'));
+  const past = new Date(Date.now() - 40 * 86400000);
+  for (const f of old) fs.utimesSync(f, past, past);
+  run('session-start.js', { cwd: dir() }, { home });
+  for (const f of old) assert.ok(!fs.existsSync(f), f);
+  assert.ok(fs.existsSync(fresh));
+});
+
+// --- checkpoint.js ---
+function checkpoint(cwd, ...args) {
+  const r = spawnSync(process.execPath, [path.join(root, 'scripts', 'checkpoint.js'), ...args], { cwd, encoding: 'utf8' });
+  return { code: r.status, out: r.stdout + r.stderr };
+}
+
+test('a checkpoint never touches your files or your index', () => {
+  const d = gitRepo();
+  put(path.join(d, 'sub', 'a.js'), 'const a = 2;\n');
+  put(path.join(d, 'untracked.js'), 'one\n');
+  const status = () => execFileSync('git', ['status', '--porcelain'], { cwd: d, encoding: 'utf8' });
+  const before = status();
+  const made = checkpoint(d, 'create', 'core-done');
+  assert.strictEqual(made.code, 0, made.out);
+  assert.strictEqual(status(), before);
+  put(path.join(d, 'untracked.js'), 'two\n');
+  put(path.join(d, 'later.js'), 'x\n');
+  const diff = checkpoint(path.join(d, 'sub'), 'diff', 'core-done').out;
+  assert.ok(diff.includes('untracked.js') && diff.includes('later.js') && !diff.includes('a.js'), diff);
+  assert.ok(checkpoint(d, 'list').out.includes('core-done'));
+});
+
+test('checkpoints work before the first commit, refuse bad names, and clear down', () => {
+  const d = dir('empty');
+  execFileSync('git', ['init', '-q'], { cwd: d });
+  put(path.join(d, 'a.txt'), 'a');
+  for (let i = 0; i < 7; i++) assert.strictEqual(checkpoint(d, 'create', `c${i}`).code, 0);
+  assert.strictEqual(checkpoint(d, 'create', 'bad..name').code, 1);
+  assert.strictEqual(checkpoint(d, 'diff', 'nope').code, 1);
+  checkpoint(d, 'clear');
+  assert.strictEqual(checkpoint(d, 'list').out.trim().split('\n').length, 5);
+});
+
 let passed = 0;
 let failed = 0;
 for (const t of tests) {

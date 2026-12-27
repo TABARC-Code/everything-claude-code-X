@@ -5,7 +5,7 @@ const { main, tellUser } = require('../lib/hook');
 
 // Anchored to the start of a command, so grepping or echoing the words is fine.
 const at = body => new RegExp(`^(?:\\w+=\\S*\\s+)*(?:${body})(?=[\\s:]|$)`);
-const DEV = at('npm run dev|pnpm(?: run)? dev|yarn dev|bun run dev');
+const DEV = at('npm run(?:-script)? dev|pnpm(?: run)? dev|yarn(?: run)? dev|bun(?: run)? dev');
 const LONG = at('(?:npm|pnpm|bun) (?:install|test)|yarn(?: install| test)?|cargo build|make|docker|pytest|vitest|playwright');
 const PUSH = at('git push');
 

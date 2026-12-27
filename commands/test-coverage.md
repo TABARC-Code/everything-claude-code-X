@@ -1,31 +1,20 @@
 ---
 description: Find coverage gaps and write the missing tests
+argument-hint: "[path]"
 ---
 
 # Test Coverage
 
-Analyze test coverage and generate missing tests:
+Limit to this path, if given: $ARGUMENTS
 
-1. Run tests with coverage: npm test --coverage or pnpm test --coverage
+1. Run coverage with the project's runner. Through a package script, flags go after `--`:
+   ```bash
+   npm test -- --coverage
+   ```
+   Vitest may need `@vitest/coverage-v8`; ask before installing it.
+2. Read the report. Rank gaps by risk, not percentage: money, auth, data changes and error handling first.
+3. For each, write tests that assert behaviour. A test that only runs lines to move the number is worse than none.
+4. Run them. If a new test shows a real bug, report it; don't bend the test to match.
+5. Show before and after, and name what's still uncovered and why.
 
-2. Analyze coverage report (coverage/coverage-summary.json)
-
-3. Identify files below 80% coverage threshold
-
-4. For each under-covered file:
-   - Analyze untested code paths
-   - Generate unit tests for functions
-   - Generate integration tests for APIs
-   - Generate E2E tests for critical flows
-
-5. Verify new tests pass
-
-6. Show before/after coverage metrics
-
-7. Ensure project reaches 80%+ overall coverage
-
-Focus on:
-- Happy path scenarios
-- Error handling
-- Edge cases (null, undefined, empty)
-- Boundary conditions
+Target 80% unless the project sets its own.
