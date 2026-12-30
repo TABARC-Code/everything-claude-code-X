@@ -1,63 +1,41 @@
 ---
-description: Run build, types, lint and tests
+description: Run build, types, lint, tests and a diff check
+argument-hint: "quick|full|pre-commit|pre-pr"
 ---
 
-# Verification Command
+# Verify
 
-Run comprehensive verification on current codebase state.
+Mode: $ARGUMENTS
 
-## Instructions
+| Mode | Runs |
+|------|------|
+| `quick` | build, types |
+| `full` (default, or nothing given) | everything below except 7 |
+| `pre-commit` | types, lint, secrets, logs, git status |
+| `pre-pr` | everything, including 7 |
 
-Execute verification in this exact order:
+Use the project's own commands. A step it doesn't have is **SKIPPED**, never OK.
 
-1. **Build Check**
-   - Run the build command for this project
-   - If it fails, report errors and STOP
-
-2. **Type Check**
-   - Run TypeScript/type checker
-   - Report all errors with file:line
-
-3. **Lint Check**
-   - Run linter
-   - Report warnings and errors
-
-4. **Test Suite**
-   - Run all tests
-   - Report pass/fail count
-   - Report coverage percentage
-
-5. **Console.log Audit**
-   - Search for console.log in source files
-   - Report locations
-
-6. **Git Status**
-   - Show uncommitted changes
-   - Show files modified since last commit
-
-## Output
-
-Produce a concise verification report:
+1. **Build.** If it fails, stop and report.
+2. **Types**, with `file:line` for errors.
+3. **Lint.**
+4. **Tests**, with counts and coverage if configured.
+5. **Secrets and logs:** search changed and untracked files. Name the file and line; never print the secret.
+6. **Git status:** what's uncommitted.
+7. **Security pass:** the project's dependency audit, plus the `security-review` skill over the diff.
 
 ```
-VERIFICATION: [PASS/FAIL]
+VERIFICATION: PASS | FAIL
 
-Build:    [OK/FAIL]
-Types:    [OK/X errors]
-Lint:     [OK/X issues]
-Tests:    [X/Y passed, Z% coverage]
-Secrets:  [OK/X found]
-Logs:     [OK/X console.logs]
+Build:    OK | FAIL | SKIPPED
+Types:    OK | n errors | SKIPPED
+Lint:     OK | n issues | SKIPPED
+Tests:    x/y passed, z% coverage | SKIPPED
+Secrets:  OK | n found
+Logs:     OK | n console.log
+Audit:    OK | n issues | SKIPPED
 
-Ready for PR: [YES/NO]
+Ready for PR: YES | NO
 ```
 
-If any critical issues, list them with fix suggestions.
-
-## Arguments
-
-$ARGUMENTS can be:
-- `quick` - Only build + types
-- `full` - All checks (default)
-- `pre-commit` - Checks relevant for commits
-- `pre-pr` - Full checks plus security scan
+Then the failures, with fixes.

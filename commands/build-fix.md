@@ -1,33 +1,18 @@
 ---
 description: Fix build and type errors one at a time
+argument-hint: "[build command]"
 ---
 
 # Build and Fix
 
-Incrementally fix TypeScript and build errors:
+Build command given by the user, if any: $ARGUMENTS
 
-1. Run build: npm run build or pnpm build
+1. **Find the real build command.** Use the one above, else the `build` or `typecheck` script in `package.json`, else the project's own tool (`cargo build`, `go build ./...`, `mvn compile`). Say which you picked.
+2. **Run it once and keep the full output.** Count the errors and group them by file.
+3. **Start at the root.** Fix missing modules, bad config and broken shared types first; one of those often causes dozens of the others.
+4. **For each error:** read the code around it, say why it happens, make the smallest fix, run the build again.
+5. **Stop and ask** if a fix makes the error count go up, the same error survives two attempts, or the fix would change behaviour or public types.
 
-2. Parse error output:
-   - Group by file
-   - Sort by severity
+Never silence an error to get to green: no `any`, `@ts-ignore`, `as unknown as`, or loosened compiler settings unless the user agrees to that specific one.
 
-3. For each error:
-   - Show error context (5 lines before/after)
-   - Explain the issue
-   - Propose fix
-   - Apply fix
-   - Re-run build
-   - Verify error resolved
-
-4. Stop if:
-   - Fix introduces new errors
-   - Same error persists after 3 attempts
-   - User requests pause
-
-5. Show summary:
-   - Errors fixed
-   - Errors remaining
-   - New errors introduced
-
-Fix one error at a time for safety!
+Finish with: errors fixed, errors left, anything new, and the command that proves it.

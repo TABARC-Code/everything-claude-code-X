@@ -50,9 +50,10 @@ CREATE TABLE user_events (
     properties String
 ) ENGINE = ReplacingMergeTree()
 PARTITION BY toYYYYMM(timestamp)
-ORDER BY (user_id, event_id, timestamp)
-PRIMARY KEY (user_id, event_id);
+ORDER BY (user_id, event_id);
 ```
+
+Rows count as duplicates when the whole `ORDER BY` key matches, so leave out anything that differs between copies. Merging happens in the background at a time of ClickHouse's choosing: until then both rows are there. Read with `FINAL` or `argMax` when it must be exact.
 
 ### AggregatingMergeTree (Pre-aggregation)
 
@@ -86,7 +87,7 @@ ORDER BY hour DESC;
 ### Efficient Filtering
 
 ```sql
--- ✅ GOOD: Use indexed columns first
+-- ✅ GOOD: Filter on the ordering key, so whole blocks are skipped
 SELECT *
 FROM markets_analytics
 WHERE date >= '2025-01-01'
@@ -95,7 +96,7 @@ WHERE date >= '2025-01-01'
 ORDER BY date DESC
 LIMIT 100;
 
--- ❌ BAD: Filter on non-indexed columns first
+-- ❌ BAD: Nothing on the key, so everything is read (the order of WHERE terms matters little)
 SELECT *
 FROM markets_analytics
 WHERE volume > 1000
@@ -119,7 +120,7 @@ WHERE created_at >= today() - INTERVAL 7 DAY
 GROUP BY day, market_id
 ORDER BY day DESC, total_volume DESC;
 
--- ✅ Use quantile for percentiles (more efficient than percentile)
+-- ✅ quantile is approximate and cheap; quantileExact when it must be exact
 SELECT
     quantile(0.50)(trade_size) AS median,
     quantile(0.95)(trade_size) AS p95,
@@ -191,6 +192,8 @@ async function streamInserts(dataSource: AsyncIterable<Trade[]>) {
 ## Materialized Views
 
 ### Real-time Aggregations
+
+A view like this only sees rows inserted after it was made. Backfill older data with a separate `INSERT ... SELECT`, taking care not to count the overlap twice.
 
 ```sql
 -- Create materialized view for hourly stats
@@ -364,6 +367,8 @@ setInterval(etlPipeline, 60 * 60 * 1000)  // Every hour
 
 ### Change Data Capture (CDC)
 
+`LISTEN` is a nudge, not a log: anything sent while you're disconnected is gone. For data you can't lose, read the write-ahead log with a CDC tool, or an outbox table.
+
 ```typescript
 // Listen to PostgreSQL changes and sync to ClickHouse
 import { Client } from 'pg'
@@ -408,7 +413,7 @@ pgClient.on('notification', async (msg) => {
 
 ### 4. Avoid
 - SELECT * (specify columns)
-- FINAL (merge data before query instead)
+- FINAL on big hot queries (it has a cost; use it where exactness matters)
 - Too many JOINs (denormalize for analytics)
 - Small frequent inserts (batch instead)
 

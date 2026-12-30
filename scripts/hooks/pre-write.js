@@ -4,7 +4,7 @@
 const { main, projectDir, fs, path } = require('../lib/hook');
 
 const NAMES = /^(README|DESCRIPTION|CLAUDE|AGENTS|CONTRIBUTING|SKILL|CHANGELOG|LICEN[CS]E|SECURITY)\.(md|txt)$|^(requirements[\w.-]*|constraints|robots|CMakeLists)\.txt$/i;
-const FOLDERS = new Set(['.claude', '.github', 'docs', 'skills', 'agents', 'commands', 'rules', 'contexts']);
+const FOLDERS = new Set(['.claude', '.github', 'docs', 'skills', 'agents', 'commands', 'rules', 'contexts', '.reports']);
 
 main(input => {
   const file = input.tool_input?.file_path;

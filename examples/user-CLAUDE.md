@@ -34,7 +34,7 @@ Detailed guidelines are in `~/.claude/rules/`:
 | git-workflow.md | Commit format, PR workflow |
 | agents.md | Agent orchestration, when to use which agent |
 | patterns.md | API response, repository patterns |
-| performance.md | Model selection, context management |
+| performance.md | Context management, planning |
 
 ---
 

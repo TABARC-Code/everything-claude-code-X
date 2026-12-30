@@ -98,6 +98,8 @@ function validateFileUpload(file: File) {
 }
 ```
 
+`file.type` and the file name come from the client, so they prove nothing on their own. Check the first bytes on the server, store under a name you generate, and serve uploads from somewhere that can't run them.
+
 #### Verification Steps
 - [ ] All user inputs validated with schemas
 - [ ] File uploads restricted (size, type, extension)
@@ -337,7 +339,47 @@ catch (error) {
 - [ ] Detailed errors only in server logs
 - [ ] No stack traces exposed to users
 
-### 9. Blockchain Security (Solana)
+### 9. Paths, Commands, Outbound Requests and Webhooks
+
+```typescript
+import { execFile } from 'node:child_process'
+import { createHmac, timingSafeEqual } from 'node:crypto'
+import path from 'node:path'
+
+// Path traversal: resolve, then check you are still inside
+function safePath(base: string, name: string) {
+  const root = path.resolve(base)
+  const full = path.resolve(root, name)
+  if (!full.startsWith(root + path.sep)) throw new Error('Outside the folder')
+  return full
+}
+
+// Command injection: no shell, arguments as a list, `--` before user values
+execFile('git', ['log', '--oneline', '--', userPath], callback)
+
+// SSRF: allow-list the host, and don't follow a redirect somewhere else
+const ALLOWED = new Set(['api.example.com'])
+async function fetchAllowed(raw: string) {
+  const url = new URL(raw)
+  if (url.protocol !== 'https:' || !ALLOWED.has(url.hostname)) throw new Error('Host not allowed')
+  return fetch(url, { redirect: 'error' })
+}
+
+// Webhooks: sign the raw body, compare in constant time
+function signedByThem(rawBody: string, header: string, secret: string) {
+  const expected = createHmac('sha256', secret).update(rawBody).digest()
+  const given = Buffer.from(header, 'hex')
+  return given.length === expected.length && timingSafeEqual(given, expected)
+}
+```
+
+#### Verification Steps
+- [ ] User-supplied paths stay inside their folder (symlinks considered)
+- [ ] No shell built from input
+- [ ] Outbound hosts allow-listed
+- [ ] Webhooks verified, and old or repeated ones refused
+
+### 10. Blockchain Security (Solana)
 
 #### Wallet Verification
 ```typescript
@@ -385,13 +427,15 @@ async function verifyTransaction(transaction: Transaction) {
 }
 ```
 
+A check followed by a separate write can be raced. Do the balance check and the debit in one transaction, or one conditional update.
+
 #### Verification Steps
 - [ ] Wallet signatures verified
 - [ ] Transaction details validated
 - [ ] Balance checks before transactions
 - [ ] No blind transaction signing
 
-### 10. Dependency Security
+### 11. Dependency Security
 
 #### Regular Updates
 ```bash

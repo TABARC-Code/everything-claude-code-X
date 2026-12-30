@@ -74,7 +74,7 @@ git checkout -b add-python-reviewer
 
 Place files in the appropriate directory:
 - `agents/` for new agents
-- `skills/` for skills (can be single .md or directory)
+- `skills/<name>/SKILL.md` for skills (a folder each; a loose .md file is never loaded)
 - `commands/` for slash commands
 - `rules/` for rule files
 - `hooks/` for hook configurations

@@ -1,74 +1,44 @@
 ---
-description: Save a reusable pattern from this session
+description: Save a reusable pattern from this session as a skill
+argument-hint: "[what to save]"
 ---
 
-# /learn - Extract Reusable Patterns
+# /learn
 
-Analyze the current session and extract any patterns worth saving as skills.
+Focus, if the user gave one: $ARGUMENTS
 
-## Trigger
+## Is it worth keeping?
 
-Run `/learn` at any point during a session when you've solved a non-trivial problem.
+Look for a root cause that took real work to find, a library quirk, a correction the user made, or a convention of this project. Skip typos, one-off outages and anything the docs say on page one. "Nothing here worth keeping" is a fine result.
 
-## What to Extract
+## Write it
 
-Look for:
+One pattern per skill. The path matters: Claude Code only loads `~/.claude/skills/<name>/SKILL.md`, so use
 
-1. **Error Resolution Patterns**
-   - What error occurred?
-   - What was the root cause?
-   - What fixed it?
-   - Is this reusable for similar errors?
-
-2. **Debugging Techniques**
-   - Non-obvious debugging steps
-   - Tool combinations that worked
-   - Diagnostic patterns
-
-3. **Workarounds**
-   - Library quirks
-   - API limitations
-   - Version-specific fixes
-
-4. **Project-Specific Patterns**
-   - Codebase conventions discovered
-   - Architecture decisions made
-   - Integration patterns
-
-## Output Format
-
-Create a skill file at `~/.claude/skills/learned/[pattern-name].md`:
+`~/.claude/skills/learned-<short-name>/SKILL.md`
 
 ```markdown
-# [Descriptive Pattern Name]
+---
+name: learned-short-name
+description: Use when <the symptom or situation that should bring this to mind>
+---
 
-**Extracted:** [Date]
-**Context:** [Brief description of when this applies]
+# <Name>
+
+**Learnt:** <date> in <kind of project>
 
 ## Problem
-[What problem this solves - be specific]
-
 ## Solution
-[The pattern/technique/workaround]
-
 ## Example
-[Code example if applicable]
+## How to tell it worked
 
-## When to Use
-[Trigger conditions - what should activate this skill]
+This skill is never finished:
+- **Keep (+):** when it saved you, note why.
+- **Change (-):** when it misled you, fix it or delete it.
 ```
 
-## Process
+## Before saving
 
-1. Review the session for extractable patterns
-2. Identify the most valuable/reusable insight
-3. Draft the skill file
-4. Ask user to confirm before saving
-5. Save to `~/.claude/skills/learned/`
-
-## Notes
-
-- Don't extract trivial fixes (typos, simple syntax errors)
-- Don't extract one-time issues (specific API outages, etc.)
-- Focus on patterns that will save time in future sessions
-- Keep skills focused - one pattern per skill
+1. Check for an existing `learned-*` skill on the same thing and improve that one instead.
+2. Take out secrets, tokens, customer names, internal hostnames and pasted logs.
+3. Show the draft and ask. Save only on a yes.

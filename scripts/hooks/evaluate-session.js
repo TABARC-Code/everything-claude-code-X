@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // Stop: once a session is long enough, suggest /learn. Once.
 
-const os = require('os');
 const { main, tellUser, stateFile, fs, path } = require('../lib/hook');
 const { readFile, writeFile } = require('../lib/utils');
 
@@ -31,6 +30,5 @@ main(input => {
   if (prompts < (config.min_session_length || 10)) return null;
 
   writeFile(marker, '');
-  const where = (config.learned_skills_path || '~/.claude/skills/learned/').replace(/^~/, os.homedir());
-  return tellUser(`${prompts} messages in this session. Run /learn to save anything reusable to ${where}`);
+  return tellUser(`${prompts} messages in this session. Run /learn to save anything reusable as a skill.`);
 });

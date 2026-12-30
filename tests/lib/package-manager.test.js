@@ -111,6 +111,16 @@ function runTests() {
     }
   })) passed++; else failed++;
 
+  if (test('detects bun from the newer bun.lock', () => {
+    const testDir = createTestDir();
+    try {
+      fs.writeFileSync(path.join(testDir, 'bun.lock'), '');
+      assert.strictEqual(pm.detectFromLockFile(testDir), 'bun');
+    } finally {
+      cleanupTestDir(testDir);
+    }
+  })) passed++; else failed++;
+
   if (test('returns null when no lock file exists', () => {
     const testDir = createTestDir();
     try {

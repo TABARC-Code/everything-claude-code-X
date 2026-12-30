@@ -1,78 +1,29 @@
 ---
-description: Create or compare a workflow checkpoint
+description: Snapshot the working tree, or compare against an earlier snapshot
+argument-hint: "create|diff|list|clear [name]"
 ---
 
-# Checkpoint Command
+# Checkpoint
 
-Create or verify a checkpoint in your workflow.
+Arguments: $ARGUMENTS
 
-## Usage
-
-`/checkpoint [create|verify|list] [name]`
-
-## Create Checkpoint
-
-When creating a checkpoint:
-
-1. Run `/verify quick` to ensure current state is clean
-2. Create a git stash or commit with checkpoint name
-3. Log checkpoint to `.claude/checkpoints.log`:
+Run the script with those arguments, quoting the name:
 
 ```bash
-echo "$(date +%Y-%m-%d-%H:%M) | $CHECKPOINT_NAME | $(git rev-parse --short HEAD)" >> .claude/checkpoints.log
+node "${CLAUDE_PLUGIN_ROOT}/scripts/checkpoint.js" create "core-done"
 ```
 
-4. Report checkpoint created
+| Command | What happens |
+|---------|--------------|
+| `create <name>` | Saves everything on disk, untracked files included, under `refs/checkpoints/<name>` |
+| `diff <name>` | Shows what has changed since that snapshot |
+| `list` | Name, time and the commit you were on |
+| `clear` | Keeps the newest five |
 
-## Verify Checkpoint
+It never stashes, commits on your branch or touches what you've staged. The refs are local only.
 
-When verifying against a checkpoint:
+With no arguments, run `list`.
 
-1. Read checkpoint from log
-2. Compare current state to checkpoint:
-   - Files added since checkpoint
-   - Files modified since checkpoint
-   - Test pass rate now vs then
-   - Coverage now vs then
+Before `create`, a quick build is worth it: say so if the tree is broken, but save it anyway, because a broken state is sometimes the one you want back.
 
-3. Report:
-```
-CHECKPOINT COMPARISON: $NAME
-============================
-Files changed: X
-Tests: +Y passed / -Z failed
-Coverage: +X% / -Y%
-Build: [PASS/FAIL]
-```
-
-## List Checkpoints
-
-Show all checkpoints with:
-- Name
-- Timestamp
-- Git SHA
-- Status (current, behind, ahead)
-
-## Workflow
-
-Typical checkpoint flow:
-
-```
-[Start] --> /checkpoint create "feature-start"
-   |
-[Implement] --> /checkpoint create "core-done"
-   |
-[Test] --> /checkpoint verify "core-done"
-   |
-[Refactor] --> /checkpoint create "refactor-done"
-   |
-[PR] --> /checkpoint verify "feature-start"
-```
-
-## Arguments
-
-$ARGUMENTS:
-- `create <name>` - Create named checkpoint
-- `verify <name>` - Verify against named checkpoint
-- `list` - Show all checkpoints
-- `clear` - Remove old checkpoints (keeps last 5)
+To get a file back: `git restore --source=refs/checkpoints/<name> -- <file>`. That overwrites the current copy, so show the diff and ask first.

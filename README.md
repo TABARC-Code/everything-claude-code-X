@@ -10,7 +10,7 @@ This is the result: hooks, commands, rules and skills for day-to-day coding.
 
 Edit a JavaScript or TypeScript file and it's formatted, type checked and searched for stray `console.log`, in that order. Start a dev server outside tmux and you're stopped before the logs vanish. Try to sprinkle `NOTES_final_v2.md` around a project and, well, no.
 
-It also keeps a short note per project (branch and changed files, nothing else), suggests `/compact` when a session drags on, and nudges you towards `/learn` once you've done enough to have learnt something.
+It also keeps a short note per project (branch and changed files, nothing else), suggests `/compact` when a session drags on, and nudges you towards `/learn` once you've done enough to have learnt something. Notes older than a month are cleared out.
 
 ## Install
 
@@ -25,11 +25,19 @@ One warning, and I mean it: the edit checks run the project's own tools. Don't s
 
 ## Commands
 
-`/plan`, `/tdd`, `/code-review`, `/build-fix`, `/verify`, `/learn`, `/checkpoint`, `/e2e`, `/eval`, `/orchestrate`, `/refactor-clean`, `/test-coverage`, `/update-codemaps`, `/update-docs`, `/setup-pm`
+`/plan`, `/tdd`, `/debug`, `/code-review`, `/build-fix`, `/verify`, `/learn`, `/checkpoint`, `/e2e`, `/eval`, `/orchestrate`, `/refactor-clean`, `/test-coverage`, `/update-codemaps`, `/update-docs`, `/setup-pm`
 
 ## Skills
 
-Ten of them, each with a short think, do, check sequence. They link both ways, so a fault found late goes back to whoever should have caught it.
+Twelve of them, each with a short think, do, check sequence. They link both ways, so a fault found late goes back to whoever should have caught it.
+
+## Agents
+
+Nine: planner, architect, tdd-guide, code-reviewer, security-reviewer, build-error-resolver, e2e-runner, refactor-cleaner and doc-updater.
+
+## Checkpoints
+
+`/checkpoint create before-the-big-idea` snapshots your files into a git ref. Nothing is stashed, staged or committed on your branch, so you can do it mid-mess.
 
 ## Rules
 

@@ -1,21 +1,18 @@
 ---
 description: Refresh the architecture maps from the source
+argument-hint: "[area]"
 ---
 
 # Update Codemaps
 
-Analyze the codebase structure and update architecture documentation:
+Area, if only one: $ARGUMENTS
 
-1. Scan all source files for imports, exports, and dependencies
-2. Generate token-lean codemaps in the following format:
-   - codemaps/architecture.md - Overall architecture
-   - codemaps/backend.md - Backend structure  
-   - codemaps/frontend.md - Frontend structure
-   - codemaps/data.md - Data models and schemas
+Use the `doc-updater` agent.
 
-3. Calculate diff percentage from previous version
-4. If changes > 30%, request user approval before updating
-5. Add freshness timestamp to each codemap
-6. Save reports to .reports/codemap-diff.txt
+1. Read the code: entry points, routes, data models, and who imports what.
+2. Write short maps under `docs/CODEMAPS/`: `INDEX.md`, then one per area that exists. Don't create empty ones.
+3. Each map: date, entry points, main modules and what they're for, data flow, outside services. Structure, not implementation.
+4. Check every path you name actually exists.
+5. If more than about a third of a map would change, show the diff and ask first.
 
-Use TypeScript/Node.js for analysis. Focus on high-level structure, not implementation details.
+If the project already keeps maps somewhere else, update those.

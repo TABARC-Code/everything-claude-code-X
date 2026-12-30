@@ -13,42 +13,17 @@ A **Stop hook** checks after each response. Once a session is long enough, it su
 
 1. **Session length**: counts your messages (default threshold: 10)
 2. **Nudge**: suggests running `/learn`
-3. **Skill extraction**: `/learn` drafts the skill and asks before saving to `~/.claude/skills/learned/`
+3. **Skill extraction**: `/learn` drafts the skill and asks before saving to `~/.claude/skills/learned-<name>/SKILL.md`
+
+That path matters. Claude Code loads `~/.claude/skills/<name>/SKILL.md` and nothing deeper or flatter. If you have old files in `~/.claude/skills/learned/`, they have never been read; move each into its own folder.
 
 ## Configuration
 
-Edit `config.json` to customize:
+`config.json` has one setting, the number of messages before the nudge:
 
 ```json
-{
-  "min_session_length": 10,
-  "extraction_threshold": "medium",
-  "auto_approve": false,
-  "learned_skills_path": "~/.claude/skills/learned/",
-  "patterns_to_detect": [
-    "error_resolution",
-    "user_corrections",
-    "workarounds",
-    "debugging_techniques",
-    "project_specific"
-  ],
-  "ignore_patterns": [
-    "simple_typos",
-    "one_time_fixes",
-    "external_api_issues"
-  ]
-}
+{ "min_session_length": 10 }
 ```
-
-## Pattern Types
-
-| Pattern | Description |
-|---------|-------------|
-| `error_resolution` | How specific errors were resolved |
-| `user_corrections` | Patterns from user corrections |
-| `workarounds` | Solutions to framework/library quirks |
-| `debugging_techniques` | Effective debugging approaches |
-| `project_specific` | Project-specific conventions |
 
 ## Hook Setup
 
@@ -84,7 +59,7 @@ These hooks ship with the plugin, so installing it is all you need. Installing b
 2. **Do**: draft it with /learn and check for secrets
 3. **Check**: approve it, then use it and see if it helps
 
-**Takes from:** `verification-loop`, `strategic-compact`
+**Takes from:** `verification-loop`, `strategic-compact`, `git-workflow`
 **Gives to:** `coding-standards`
 
 It runs both ways. If a later skill finds a problem, take it back to the one that should have caught it.

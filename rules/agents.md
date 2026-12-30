@@ -2,7 +2,7 @@
 
 ## Available Agents
 
-Located in `~/.claude/agents/`:
+These come with the plugin (copied by hand, they live in `~/.claude/agents/`):
 
 | Agent | Purpose | When to Use |
 |-------|---------|-------------|

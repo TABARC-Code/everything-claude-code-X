@@ -69,8 +69,8 @@ Report:
 ### Phase 5: Security Scan
 ```bash
 # Check for secrets (file names only, so the secret is not printed)
-grep -rln "sk-" --include="*.ts" --include="*.js" . 2>/dev/null | head -10
-grep -rln "api_key" --include="*.ts" --include="*.js" . 2>/dev/null | head -10
+git grep -lIE --untracked "sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{36}|AKIA[0-9A-Z]{16}|PRIVATE KEY-----"
+git grep -lIiE --untracked "(api[_-]?key|secret|password)[\"' ]*[:=] *[\"'][A-Za-z0-9_/+.-]{12,}"
 
 # Check for console.log
 grep -rn "console.log" --include="*.ts" --include="*.tsx" src/ 2>/dev/null | head -10
@@ -79,8 +79,9 @@ grep -rn "console.log" --include="*.ts" --include="*.tsx" src/ 2>/dev/null | hea
 ### Phase 6: Diff Review
 ```bash
 # Show what changed
-git diff --stat
-git diff HEAD~1 --name-only
+git status --porcelain        # includes new files, which diff leaves out
+git diff HEAD --stat          # not yet committed
+git diff main...HEAD --stat   # the whole branch; use your base branch
 ```
 
 Review each changed file for:
@@ -135,7 +136,7 @@ Hooks catch issues immediately; this skill provides comprehensive review.
 3. **Check**: report what failed, not just what passed
 
 **Takes from:** `security-review`, `tdd-workflow`, `eval-harness`
-**Gives to:** `continuous-learning`
+**Gives to:** `continuous-learning`, `git-workflow`, `root-cause-debugging`
 
 It runs both ways. If a later skill finds a problem, take it back to the one that should have caught it.
 
