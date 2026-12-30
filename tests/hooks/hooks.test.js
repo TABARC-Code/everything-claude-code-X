@@ -282,6 +282,22 @@ test('broken input never crashes a hook', () => {
   }
 });
 
+test('every spelling of the dev server is caught', () => {
+  for (const c of ['yarn run dev', 'bun dev', 'npm run-script dev']) {
+    assert.strictEqual(run('pre-bash.js', bash(c)).code, 2, c);
+  }
+});
+
+test('module extensions are checked too', () => {
+  for (const name of ['a.mjs', 'b.cjs', 'c.mts', 'd.cts']) {
+    const file = put(path.join(dir(), name), 'console.log(1);\n');
+    assert.ok(context(run('post-edit.js', edit(file))).includes('1: console.log(1);'), name);
+  }
+  const d = gitRepo();
+  put(path.join(d, 'new.mjs'), 'console.log(1);\n');
+  assert.ok((json(run('console-audit.js', { cwd: d })).systemMessage || '').includes('new.mjs'));
+});
+
 let passed = 0;
 let failed = 0;
 for (const t of tests) {

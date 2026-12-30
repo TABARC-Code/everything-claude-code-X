@@ -44,6 +44,7 @@ const PACKAGE_MANAGERS = {
   bun: {
     name: 'bun',
     lockFile: 'bun.lockb',
+    altLockFiles: ['bun.lock'], // the text format, default since Bun 1.2
     installCmd: 'bun install',
     runCmd: 'bun run',
     execCmd: 'bunx',
@@ -92,9 +93,9 @@ function saveConfig(config) {
 function detectFromLockFile(projectDir = process.cwd()) {
   for (const pmName of DETECTION_PRIORITY) {
     const pm = PACKAGE_MANAGERS[pmName];
-    const lockFilePath = path.join(projectDir, pm.lockFile);
+    const lockFiles = [pm.lockFile, ...(pm.altLockFiles || [])];
 
-    if (fs.existsSync(lockFilePath)) {
+    if (lockFiles.some(f => fs.existsSync(path.join(projectDir, f)))) {
       return pmName;
     }
   }
